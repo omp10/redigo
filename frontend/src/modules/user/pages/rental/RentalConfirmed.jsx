@@ -53,12 +53,6 @@ const buildRentalBookingPayload = ({
     : null,
 });
 
-const formatDateTime = (value) => {
-  const parsed = value ? new Date(value) : null;
-  if (!parsed || Number.isNaN(parsed.getTime())) return 'Not set';
-  return parsed.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-};
-
 const FALLBACK_DURATION_HOURS = {
   Hourly: 1,
   'Half-Day': 6,
@@ -448,19 +442,19 @@ const RentalConfirmed = () => {
             <div className="px-5 py-4 space-y-3 border-t border-slate-50">
               {timer && !isCompletedRentalRide ? (
                 <div className={`rounded-[14px] px-4 py-4 text-center ${timer.isOvertime ? 'bg-rose-50' : 'bg-[#EEF7F1]'}`}>
-                  <p className="text-[14px] font-medium text-slate-700">{timer.isOvertime ? 'Extra time' : 'Time left'}</p>
+                  <p className="text-[14px] font-medium text-slate-700">Rental time</p>
                   <p
                     className={`mt-1 text-[38px] font-bold leading-none tabular-nums ${timer.isOvertime ? 'text-rose-700' : 'text-[#0C5A31]'}`}
                     role="timer"
                   >
-                    {formatTimer(timer.isOvertime ? timer.overtimeSeconds : timer.remainingSeconds)}
+                    {formatTimer(timer.elapsedSeconds)}
                   </p>
                   <p className="mt-2 text-[13px] leading-relaxed text-slate-600">
                     {timer.isOvertime
-                      ? `${timer.isStopped ? 'Timer stopped. ' : ''}₹${timer.extraCharge.toLocaleString('en-IN')} added${timer.isStopped ? '' : ' so far'}, ${formatOvertimeRate(activeRentalRide.overtime)}`
+                      ? `${timer.isStopped ? 'Timer stopped. ' : ''}Extra time ${formatTimer(timer.overtimeSeconds)}, ₹${timer.extraCharge.toLocaleString('en-IN')} added${timer.isStopped ? '' : ' so far'}, ${formatOvertimeRate(activeRentalRide.overtime)}`
                       : timer.isStopped
                         ? 'Timer stopped'
-                        : `After this, ${formatOvertimeRate(activeRentalRide.overtime)} is added`}
+                        : `After ${formatTimer(timer.bookedSeconds)}, ${formatOvertimeRate(activeRentalRide.overtime)} is added`}
                   </p>
                 </div>
               ) : null}
@@ -614,7 +608,7 @@ const RentalConfirmed = () => {
               {requestStatus === 'cancelled'
                 ? request?.cancelReason || 'The admin could not approve this booking.'
                 : requestStatus === 'confirmed'
-                  ? 'Collect your vehicle from the pickup center at the booked time.'
+                  ? 'Collect your vehicle from the pickup center.'
                   : 'The admin is checking your documents. Your rental time starts when the request is approved.'}
             </p>
             {resolvedBookingReference ? (
@@ -675,10 +669,10 @@ const RentalConfirmed = () => {
               <Clock size={13} className="text-slate-400 shrink-0" />
               <div>
                 <p className="text-[11px] font-black text-slate-700">
-                  Pickup: {formatDateTime(pickup)}
+                  Starts when the admin approves
                 </p>
                 <p className="text-[11px] font-bold text-slate-400">
-                  Return: {formatDateTime(returnTime)}
+                  Runs until you end the ride
                 </p>
               </div>
             </div>

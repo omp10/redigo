@@ -20,7 +20,6 @@ export const getRentalTimer = (ride, now = Date.now()) => {
     isOvertime: elapsedSeconds >= bookedSeconds,
     bookedSeconds,
     elapsedSeconds,
-    remainingSeconds: Math.max(0, bookedSeconds - elapsedSeconds),
     overtimeSeconds,
     bookedCharge,
     extraCharge,

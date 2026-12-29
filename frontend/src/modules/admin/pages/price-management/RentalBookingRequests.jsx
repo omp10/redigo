@@ -46,6 +46,10 @@ const formatDateTime = (value) => {
 
 const formatAmount = (value) => `₹${Number(value || 0).toLocaleString('en-IN')}`;
 
+// Booking times are only real once the rental has started.
+const getStartLabel = (item, value, waitingLabel = 'On approval') =>
+  item?.status === 'pending' ? waitingLabel : formatDateTime(value);
+
 const needsDecision = (item) => ['pending', 'end_requested'].includes(item?.status);
 
 const statusLabels = {
@@ -321,7 +325,7 @@ const RentalBookingRequests = () => {
                     <th className="px-3 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Booking Ref</th>
                     <th className="px-3 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Customer</th>
                     <th className="px-3 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Vehicle</th>
-                    <th className="px-3 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Pickup</th>
+                    <th className="px-3 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Start</th>
                     <th className="px-3 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Location</th>
                     <th className="px-3 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Payment</th>
                     <th className="px-3 py-3 text-[11px] font-black uppercase tracking-widest text-slate-400">Status</th>
@@ -347,7 +351,7 @@ const RentalBookingRequests = () => {
                           <p className="mt-1 text-xs font-semibold text-slate-400">{item.selectedPackage?.label || item.vehicleCategory || 'Rental'}</p>
                         </td>
                         <td className="px-3 py-4">
-                          <p className="text-sm font-bold text-slate-800">{formatDateTime(item.pickupDateTime)}</p>
+                          <p className="text-sm font-bold text-slate-800">{getStartLabel(item, item.pickupDateTime)}</p>
                           <p className="mt-1 text-xs font-semibold text-slate-400">{Number(item.requestedHours || 0)} hrs</p>
                         </td>
                         <td className="px-3 py-4">
@@ -369,8 +373,8 @@ const RentalBookingRequests = () => {
                             {timer ? (
                               <span className={`whitespace-nowrap text-xs font-semibold tabular-nums ${timer.isOvertime ? 'text-rose-700' : 'text-slate-700'}`}>
                                 {timer.isOvertime
-                                  ? `Extra ${formatTimer(timer.overtimeSeconds)} · +${formatAmount(timer.extraCharge)}`
-                                  : `${formatTimer(timer.remainingSeconds)} left`}
+                                  ? `${formatTimer(timer.elapsedSeconds)} · +${formatAmount(timer.extraCharge)}`
+                                  : formatTimer(timer.elapsedSeconds)}
                               </span>
                             ) : null}
                           </div>
@@ -481,16 +485,16 @@ const RentalBookingRequests = () => {
                       <div className="rounded-2xl bg-slate-50 px-4 py-4">
                         <div className="flex items-center gap-2 text-slate-500">
                           <CalendarDays size={15} />
-                          <span className="text-xs font-bold uppercase tracking-wide">Pickup</span>
+                          <span className="text-xs font-bold uppercase tracking-wide">Start</span>
                         </div>
-                        <p className="mt-3 text-sm font-black text-slate-900">{formatDateTime(selectedRequest.pickupDateTime)}</p>
+                        <p className="mt-3 text-sm font-black text-slate-900">{getStartLabel(selectedRequest, selectedRequest.pickupDateTime)}</p>
                       </div>
                       <div className="rounded-2xl bg-slate-50 px-4 py-4">
                         <div className="flex items-center gap-2 text-slate-500">
                           <Clock3 size={15} />
-                          <span className="text-xs font-bold uppercase tracking-wide">Return</span>
+                          <span className="text-xs font-bold uppercase tracking-wide">Booked time ends</span>
                         </div>
-                        <p className="mt-3 text-sm font-black text-slate-900">{formatDateTime(selectedRequest.returnDateTime)}</p>
+                        <p className="mt-3 text-sm font-black text-slate-900">{getStartLabel(selectedRequest, selectedRequest.returnDateTime, `${Number(selectedRequest.requestedHours || 0)} hours after approval`)}</p>
                         <p className="mt-1 text-xs font-semibold text-slate-400">{Number(selectedRequest.requestedHours || 0)} hours requested</p>
                       </div>
                       <div className="rounded-2xl bg-slate-50 px-4 py-4 md:col-span-2">
@@ -577,11 +581,15 @@ const RentalBookingRequests = () => {
                         {selectedRequest.status === 'completed' ? null : (
                           <>
                             <p className="text-sm text-slate-700">
-                              {selectedTimer.isStopped ? 'Timer stopped, ' : ''}
-                              {selectedTimer.isOvertime ? 'Extra time' : 'Time left'}
+                              {selectedTimer.isStopped ? 'Rental time, timer stopped' : 'Rental time'}
                             </p>
                             <p className={`mt-0.5 text-3xl font-bold tabular-nums ${selectedTimer.isOvertime ? 'text-rose-700' : 'text-[#0C5A31]'}`}>
-                              {formatTimer(selectedTimer.isOvertime ? selectedTimer.overtimeSeconds : selectedTimer.remainingSeconds)}
+                              {formatTimer(selectedTimer.elapsedSeconds)}
+                            </p>
+                            <p className="mt-0.5 text-sm text-slate-700">
+                              {selectedTimer.isOvertime
+                                ? `Extra time ${formatTimer(selectedTimer.overtimeSeconds)}`
+                                : `Booked for ${formatTimer(selectedTimer.bookedSeconds)}`}
                             </p>
                           </>
                         )}

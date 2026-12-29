@@ -537,9 +537,7 @@ const Home = () => {
 
   // Older bookings have no timer settings and keep the per-hour calculation.
   const rentalTimer = serviceType === 'rental' ? getRentalTimer(currentRide, clockNow) : null;
-  const rentalDisplaySeconds = rentalTimer
-    ? rentalTimer.isOvertime ? rentalTimer.overtimeSeconds : rentalTimer.remainingSeconds
-    : rentalElapsedSeconds;
+  const rentalDisplaySeconds = rentalTimer ? rentalTimer.elapsedSeconds : rentalElapsedSeconds;
   const rentalCurrentCharge = rentalTimer
     ? rentalTimer.totalCharge
     : serviceType === 'rental'
@@ -554,7 +552,7 @@ const Home = () => {
   };
 
   const rentalTimerLabel = rentalTimer
-    ? `${formatTimer(rentalDisplaySeconds)} ${rentalTimer.isOvertime ? 'extra' : 'left'}`
+    ? formatTimer(rentalDisplaySeconds)
     : serviceType === 'rental' ? formatRentalTime(rentalElapsedSeconds) : '';
   return (
     <div className="min-h-screen bg-[#F8FAF9] pb-24 max-w-lg mx-auto relative overflow-hidden font-sans no-scrollbar">
@@ -699,7 +697,7 @@ const Home = () => {
                   {/* Right Side: Chronometer and Visual progress */}
                   <div className="col-span-7 pl-2 flex flex-col justify-center space-y-2">
                     <div className="space-y-1">
-                      <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400">{!rentalTimer ? 'Duration elapsed' : isExtraTime ? 'Extra time' : 'Time left'}</p>
+                      <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400">{rentalTimer ? 'Rental time' : 'Duration elapsed'}</p>
 
                       {/* Premium stopwatch display */}
                       <div className="flex items-center gap-1">
@@ -731,7 +729,7 @@ const Home = () => {
                       <div className="flex justify-between text-[9px] font-medium text-slate-400">
                         <span>Limit: {includedHours} hrs</span>
                         <span className={isExtraTime ? "text-emerald-700 font-semibold" : "text-emerald-600 font-semibold"}>
-                          {isExtraTime ? rentalTimer ? 'Booked time is over' : 'Extra Hours Incurred' : `${progressPercentage.toFixed(0)}% consumed`}
+                          {isExtraTime ? rentalTimer ? `Extra ${formatTimer(rentalTimer.overtimeSeconds)}` : 'Extra Hours Incurred' : `${progressPercentage.toFixed(0)}% consumed`}
                         </span>
                       </div>
                       <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden border border-slate-200/30">

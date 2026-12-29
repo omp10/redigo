@@ -41,7 +41,13 @@ export const updateRentalOvertimeSettings = async (payload = {}) => {
  * the setting later never changes the price of a rental that is already running.
  */
 export const startRentalTimer = async (booking) => {
-  booking.assignedAt = new Date();
+  const startedAt = new Date();
+  booking.assignedAt = startedAt;
+  // The rental starts now, so the booking shows its real start and end of the booked time.
+  if (Number(booking.requestedHours) > 0) {
+    booking.pickupDateTime = startedAt;
+    booking.returnDateTime = new Date(startedAt.getTime() + Number(booking.requestedHours) * 3600000);
+  }
   booking.overtime = await getRentalOvertimeSettings();
 };
 

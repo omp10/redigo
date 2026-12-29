@@ -129,7 +129,7 @@ const RentalKYC = () => {
                 <ArrowLeft size={20} className="text-white group-hover:opacity-80 transition-opacity" strokeWidth={2.5} />
               </motion.button>
               <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-slate-600 leading-none mb-1.5">Step 4 of 5 · Documents</p>
+                <p className="text-[13px] font-semibold text-slate-600 leading-none mb-1.5">Step 3 of 4 · Documents</p>
                 <h1 className="text-[22px] font-[900] tracking-tight text-slate-950 leading-none truncate max-w-[200px]">
                   Your documents
                 </h1>

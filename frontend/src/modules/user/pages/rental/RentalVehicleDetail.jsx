@@ -1185,11 +1185,12 @@ const RentalVehicleDetail = () => {
       return;
     }
 
-    navigate(`${routePrefix}/rental/schedule`, {
+    navigate(`${routePrefix}/rental/kyc`, {
       state: toHistorySafeState({
         vehicle,
         duration,
         selectedPackage,
+        totalCost: Number(selectedPackage.price || 0),
         serviceLocation: {
           ...selectedServiceLocation,
           name: [selectedServiceLocation.pickupLabel, selectedServiceLocation.name]
@@ -1371,7 +1372,7 @@ const RentalVehicleDetail = () => {
               </p>
             </div>
             <span className="rounded-full bg-[#E3F3E9] px-3 py-1 text-[12px] font-semibold text-[#0F6A37]">
-              {selectionStep === 'package' ? 'Step 1 of 2' : 'Step 2 of 2'}
+              {selectionStep === 'package' ? 'Step 1 of 4' : 'Step 2 of 4'}
             </span>
           </div>
 
@@ -1874,7 +1875,7 @@ const RentalVehicleDetail = () => {
               : 'bg-[#168044] hover:bg-[#0F6A37]'
           }`}
         >
-          {selectionStep === 'package' ? 'Choose pickup point' : 'Choose date and time'}
+          {selectionStep === 'package' ? 'Choose pickup point' : 'Continue to documents'}
           <ChevronRight size={17} strokeWidth={3} className="opacity-50" />
         </motion.button>
       </div>

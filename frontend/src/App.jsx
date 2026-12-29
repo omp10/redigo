@@ -99,7 +99,6 @@ const Onboarding = lazy(() => import('./modules/user/pages/auth/Onboarding'));
 // New Feature Pages
 const BikeRentalHome = lazy(() => import('./modules/user/pages/rental/BikeRentalHome'));
 const RentalVehicleDetail = lazy(() => import('./modules/user/pages/rental/RentalVehicleDetail'));
-const RentalSchedule = lazy(() => import('./modules/user/pages/rental/RentalSchedule'));
 const RentalKYC = lazy(() => import('./modules/user/pages/rental/RentalKYC'));
 const RentalDeposit = lazy(() => import('./modules/user/pages/rental/RentalDeposit'));
 const RentalConfirmed = lazy(() => import('./modules/user/pages/rental/RentalConfirmed'));
@@ -685,7 +684,6 @@ function App() {
               {/* New Service Routes — Real pages replacing ComingSoon */}
               <Route path="/rental" element={<BikeRentalHome />} />
               <Route path="/rental/vehicle" element={<RentalVehicleDetail />} />
-              <Route path="/rental/schedule" element={<RentalSchedule />} />
               <Route path="/rental/kyc" element={<RentalKYC />} />
               <Route path="/rental/deposit" element={<RentalDeposit />} />
               <Route path="/rental/confirmed" element={<RentalConfirmed />} />
@@ -816,10 +814,6 @@ function App() {
               <Route
                 path="/taxi/user/rental/vehicle"
                 element={<RentalVehicleDetail />}
-              />
-              <Route
-                path="/taxi/user/rental/schedule"
-                element={<RentalSchedule />}
               />
               <Route path="/taxi/user/rental/kyc" element={<RentalKYC />} />
               <Route

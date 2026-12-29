@@ -14,6 +14,16 @@ const PAYMENT_METHODS = [
 
 const RENTAL_DEPOSIT_STATE_KEY = 'taxi:rental-deposit-pending';
 
+// The rental is for now. The server moves these times to the moment the admin approves.
+const getRentalPeriod = (selectedPackage) => {
+  const start = new Date();
+  const bookedHours = Number(selectedPackage?.durationHours || 0) || 1;
+  return {
+    pickupDateTime: start.toISOString(),
+    returnDateTime: new Date(start.getTime() + bookedHours * 3600000).toISOString(),
+  };
+};
+
 const buildRentalBookingPayload = ({
   state,
   vehicle,
@@ -27,8 +37,7 @@ const buildRentalBookingPayload = ({
 }) => ({
   bookingReference,
   vehicleTypeId: vehicle.id || vehicle._id,
-  pickupDateTime: state.pickup,
-  returnDateTime: state.returnTime,
+  ...getRentalPeriod(state.selectedPackage),
   totalCost: Number(state.totalCost || 0),
   payableNow: Number(payableNow || 0),
   advancePaymentLabel,
@@ -309,7 +318,7 @@ const RentalDeposit = () => {
                 <ArrowLeft size={20} className="text-white group-hover:opacity-80 transition-opacity" strokeWidth={2.5} />
               </Motion.button>
               <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-slate-600 leading-none mb-1.5">Step 5 of 5 · Checkout</p>
+                <p className="text-[13px] font-semibold text-slate-600 leading-none mb-1.5">Step 4 of 4 · Checkout</p>
                 <h1 className="text-[22px] font-[900] tracking-tight text-slate-950 leading-none truncate max-w-[200px]">
                   {hasAdvance ? 'Advance payment' : payableNow > 0 ? 'Payment' : 'Send request'}
                 </h1>
@@ -334,7 +343,7 @@ const RentalDeposit = () => {
             <div className="flex-1 min-w-0">
               <p className="text-[15px] font-bold text-slate-900 leading-tight">{vehicle.name}</p>
               <p className="text-[11px] font-bold text-slate-400 mt-0.5">
-                {selectedPackage?.label || state.duration} - {state.pickup?.slice(0, 16).replace('T', ' ')}
+                {selectedPackage?.label || state.duration}
               </p>
               {serviceLocation?.name ? (
                 <p className="text-[11px] font-bold text-slate-400 mt-0.5">
@@ -380,8 +389,8 @@ const RentalDeposit = () => {
               : payableNow > 0
                 ? ' You pay nothing now. Pay in cash at pickup.'
                 : ' You pay nothing now. The rent is paid at pickup.'}
-            {' Your rental time starts when the admin approves.'}
-            {overtimeText ? ` After it ends, ${overtimeText} is added.` : ''}
+            {' Your rental time starts when the admin approves and runs until you end the ride.'}
+            {overtimeText ? ` After ${selectedPackage?.label || 'the booked time'}, ${overtimeText} is added.` : ''}
           </p>
         </Motion.div>
 
