@@ -213,7 +213,7 @@ const WithdrawalRequestDetail = () => {
             <ArrowLeft size={20} />
           </button>
           <div>
-            <h1 className="text-xl font-black text-gray-900 tracking-tight uppercase leading-none mb-1.5">
+            <h1 className="text-xl font-black text-gray-900 tracking-tight leading-none mb-1.5">
               Withdrawal Details
             </h1>
             <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 uppercase tracking-widest">

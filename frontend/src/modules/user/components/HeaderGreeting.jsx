@@ -1,16 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { MapPin, Search, Wallet } from 'lucide-react';
-import { DEFAULT_LOCATION_LABEL, getSavedLocationLabel, LOCATION_UPDATED_EVENT } from '../services/locationStore';
-
-const fallingCoins = [
-  { id: 1, left: '24%', delay: 0 },
-  { id: 2, left: '50%', delay: 0.65 },
-  { id: 3, left: '72%', delay: 1.2 },
-];
-
+import { ArrowRight, ChevronDown, MapPin, Search, Wallet } from 'lucide-react';
+import { getSavedLocationLabel, LOCATION_UPDATED_EVENT } from '../services/locationStore';
 import { useSettings } from '../../../shared/context/SettingsContext';
+import brandMark from '../../../assets/redigologo.png';
+import taxiImage from '../../../assets/services/taxi.webp';
+
+const Motion = motion;
 
 const HeaderGreeting = () => {
   const navigate = useNavigate();
@@ -18,7 +15,9 @@ const HeaderGreeting = () => {
   const appLogo = settings.general?.logo || settings.customization?.logo || settings.general?.favicon || '';
   const appName = settings.general?.app_name || 'App';
   const [locationLabel, setLocationLabel] = useState(getSavedLocationLabel);
+  const [failedLogo, setFailedLogo] = useState('');
   const showBrandingSkeleton = loading && !hasBootstrapSettings && !appLogo;
+  const logoSrc = appLogo && appLogo !== failedLogo ? appLogo : brandMark;
 
   useEffect(() => {
     const syncLocationLabel = () => {
@@ -36,112 +35,80 @@ const HeaderGreeting = () => {
   }, []);
 
   return (
-    <div className="px-5 pt-6">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <motion.div
-            initial={{ opacity: 0, y: -8, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.45, ease: 'easeOut' }}
-            className="relative inline-flex items-center"
-          >
-            {appLogo ? (
-              <motion.img
-                key={appLogo}
-                src={appLogo}
-                alt={appName}
-                className="relative z-10 h-10 object-contain drop-shadow-sm"
-                animate={{ y: [0, -2, 0], scale: [1, 1.02, 1] }}
-                transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
-              />
-            ) : showBrandingSkeleton ? (
-              <div className="relative z-10 h-10 min-w-[40px] animate-pulse rounded-full bg-slate-200/90" />
-            ) : (
-              <div className="relative z-10 flex h-10 min-w-[40px] items-center justify-center rounded-full bg-slate-900 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-white">
-                {appName.slice(0, 2)}
-              </div>
-            )}
-          </motion.div>
-
-          <motion.button
-            type="button"
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.03, ease: 'easeOut' }}
-            whileTap={{ scale: 0.99 }}
-            onClick={() => navigate('/ride/select-location')}
-            className="group flex min-w-0 flex-1 items-center gap-2 rounded-lg bg-transparent px-0 py-0 text-left transition-opacity active:opacity-80"
-          >
-            <MapPin size={16} className="text-slate-500 transition-colors group-hover:text-slate-700" strokeWidth={2.5} />
-
-            <div className="min-w-0 flex-1">
-              <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-slate-400">Location</p>
-              <p className="truncate text-[11px] font-bold tracking-tight text-slate-900">{locationLabel}</p>
-            </div>
-          </motion.button>
+    <header className="px-5 pt-5">
+      <div className="flex items-center gap-3">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border border-slate-200 bg-white p-1.5">
+          {showBrandingSkeleton ? (
+            <div className="h-full w-full animate-pulse rounded-lg bg-slate-100" />
+          ) : (
+            <img
+              src={logoSrc}
+              alt={appName}
+              onError={() => setFailedLogo(appLogo)}
+              className="h-full w-full object-contain"
+            />
+          )}
         </div>
 
         <button
-          onClick={() => navigate('/wallet')}
-          className="relative w-12 h-12 overflow-hidden rounded-full border border-white/80 bg-white/95 flex items-center justify-center shadow-[0_12px_30px_rgba(15,23,42,0.08)] shrink-0 active:scale-95 transition-transform"
+          type="button"
+          onClick={() => navigate('/ride/select-location')}
+          className="min-w-0 flex-1 rounded-lg py-1 text-left transition-opacity active:opacity-70"
         >
-          <motion.div
-            className="absolute inset-x-2 top-1 h-3 rounded-full bg-gradient-to-b from-amber-200/50 to-transparent"
-            animate={{ opacity: [0.15, 0.35, 0.15] }}
-            transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
-          />
+          <span className="block text-[12px] font-medium leading-4 text-slate-500">Pickup from</span>
+          <span className="mt-0.5 flex items-center gap-1 text-slate-900">
+            <MapPin size={15} strokeWidth={2.25} className="shrink-0 text-[#168044]" />
+            <span className="truncate text-[15px] font-semibold leading-5 tracking-[-0.01em]">{locationLabel}</span>
+            <ChevronDown size={16} strokeWidth={2.25} className="shrink-0 text-slate-400" />
+          </span>
+        </button>
 
-          {fallingCoins.map((coin) => (
-            <motion.span
-              key={coin.id}
-              aria-hidden="true"
-              className="absolute top-1 block h-1.5 w-1.5 rounded-full bg-gradient-to-br from-amber-300 to-yellow-500 shadow-[0_1px_4px_rgba(245,158,11,0.45)]"
-              style={{ left: coin.left }}
-              animate={{
-                y: [0, 10, 16],
-                opacity: [0, 1, 1, 0],
-                scale: [0.85, 1, 0.92],
-              }}
-              transition={{
-                duration: 1.8,
-                delay: coin.delay,
-                repeat: Infinity,
-                repeatDelay: 0.8,
-                ease: 'easeIn',
-              }}
-            />
-          ))}
-
-          <motion.div
-            className="relative z-10"
-            animate={{ y: [0, -1, 0], rotate: [0, -2, 0] }}
-            transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
-          >
-            <Wallet size={20} className="text-gray-900" strokeWidth={2.5} />
-          </motion.div>
+        <button
+          type="button"
+          aria-label="Open wallet"
+          onClick={() => navigate('/wallet')}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border border-slate-200 bg-white text-slate-800 transition-transform active:scale-95"
+        >
+          <Wallet size={20} strokeWidth={2} />
         </button>
       </div>
 
-      <motion.div
+      <Motion.section
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.05, ease: 'easeOut' }}
-        className="mt-3 space-y-2.5"
+        transition={{ duration: 0.4, ease: 'easeOut' }}
+        className="relative mt-5 overflow-hidden rounded-[24px] bg-[#0C5A31] p-5 pb-4"
       >
-        <motion.button
+        <div aria-hidden="true" className="absolute -right-14 -top-20 h-60 w-60 rounded-full bg-[#178A49]" />
+        <img
+          src={taxiImage}
+          alt=""
+          draggable={false}
+          className="pointer-events-none absolute right-2 top-8 w-[42%] max-w-[180px] object-contain"
+        />
+
+        <div className="relative max-w-[55%]">
+          <h1 className="text-[25px] font-bold leading-[1.18] tracking-[-0.025em] text-white">
+            Where are you going?
+          </h1>
+          <p className="mt-2 text-[13px] font-medium leading-5 text-emerald-50/85">
+            Rides and deliveries in a few taps.
+          </p>
+        </div>
+
+        <button
           type="button"
-          whileTap={{ scale: 0.99 }}
           onClick={() => navigate('/ride/select-location')}
-          className="flex w-full items-center gap-2 rounded-[18px] border border-white/80 bg-white/92 px-3.5 py-3 text-left shadow-[0_12px_26px_rgba(15,23,42,0.06)]"
+          className="relative mt-5 flex w-full items-center gap-3 rounded-[16px] bg-white py-2 pl-4 pr-2 text-left transition-transform active:scale-[0.99]"
         >
-          <Search size={16} className="text-slate-500" strokeWidth={2.5} />
-          <span className="min-w-0 flex-1 truncate text-[12px] font-bold text-slate-500">
-            Search destination
+          <Search size={19} strokeWidth={2.25} className="shrink-0 text-slate-500" />
+          <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-slate-600">Search destination</span>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#168044] text-white">
+            <ArrowRight size={19} strokeWidth={2.25} />
           </span>
-          <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-600">Go</span>
-        </motion.button>
-      </motion.div>
-    </div>
+        </button>
+      </Motion.section>
+    </header>
   );
 };
 

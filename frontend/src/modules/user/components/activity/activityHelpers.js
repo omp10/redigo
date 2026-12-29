@@ -255,7 +255,14 @@ export const normalizePoolingBooking = (booking) => {
 };
 
 export const normalizeRentalBooking = (booking) => {
-  const status = formatStatus(booking?.status || 'pending');
+  const rawStatus = String(booking?.status || 'pending').toLowerCase();
+  const status =
+    {
+      pending: 'Waiting for approval',
+      confirmed: 'Approved',
+      assigned: 'In progress',
+      end_requested: 'Return requested',
+    }[rawStatus] || formatStatus(rawStatus);
   const locationName = pickFirstString(
     booking?.serviceLocation?.name,
     booking?.serviceLocation?.city,
@@ -277,7 +284,7 @@ export const normalizeRentalBooking = (booking) => {
     date: formatRideDate(pickupTimeSource),
     time: formatRideTime(pickupTimeSource),
     status,
-    statusTone: getStatusTone(status),
+    statusTone: getStatusTone(rawStatus),
     price: Number(booking?.totalCost || 0).toFixed(0),
     driverName: assignedVehicleName,
     eyebrow: pickFirstString(booking?.selectedPackage?.label, booking?.bookingReference, 'Rental booking'),

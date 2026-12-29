@@ -1,20 +1,20 @@
 import React from 'react';
-import { Filter, MoreVertical, Search, Loader2, ChevronRight, Menu } from 'lucide-react';
+import { Filter, MoreVertical, Search, Loader2, ChevronRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { adminService } from '../../services/adminService';
 
 const STATUS_STYLES = {
-  CANCELLED: 'bg-orange-500 text-white',
-  COMPLETED: 'bg-teal-500 text-white',
-  UPCOMING: 'bg-amber-400 text-white',
-  ONGOING: 'bg-blue-500 text-white',
-  ACCEPTED: 'bg-emerald-500 text-white',
+  CANCELLED: 'bg-rose-50 text-rose-700',
+  COMPLETED: 'bg-emerald-50 text-emerald-800',
+  UPCOMING: 'bg-amber-50 text-amber-800',
+  ONGOING: 'bg-sky-50 text-sky-800',
+  ACCEPTED: 'bg-emerald-50 text-emerald-800',
 };
 
 const PAYMENT_STYLES = {
-  CASH: 'bg-orange-500 text-white',
-  CARD: 'bg-red-500 text-white',
-  WALLET: 'bg-teal-500 text-white',
+  CASH: 'bg-slate-100 text-slate-700',
+  CARD: 'bg-slate-100 text-slate-700',
+  WALLET: 'bg-slate-100 text-slate-700',
 };
 
 const TAB_SET = ['All', 'Completed', 'Cancelled', 'Upcoming', 'On Trip'];
@@ -84,7 +84,7 @@ const AirportRequests = () => {
     <div className="min-h-screen bg-gray-50 flex flex-col font-sans">
       <div className="p-4 space-y-4">
         <div className="flex items-center justify-between px-4 py-2 bg-white rounded-t-xl">
-          <h1 className="text-[20px] font-black tracking-tight text-slate-800 uppercase">AIRPORT REQUESTS</h1>
+          <h1 className="text-[20px] font-black tracking-tight text-slate-800">Airport requests</h1>
           <div className="flex items-center gap-2 text-[12px] font-medium text-slate-400">
             <span>Operations</span>
             <ChevronRight size={14} className="text-slate-300" />
@@ -135,7 +135,7 @@ const AirportRequests = () => {
                   className="h-10 w-52 rounded-full border border-slate-200 bg-white pl-9 pr-4 text-[13px] outline-none focus:border-slate-300"
                 />
               </div>
-              <button className="flex items-center gap-2 px-5 py-2.5 bg-[#f46b45] text-white rounded-lg text-[13px] font-bold shadow-sm">
+              <button className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white rounded-lg text-[13px] font-bold shadow-sm">
                 <Filter size={16} /> Filters
               </button>
             </div>
@@ -146,7 +146,7 @@ const AirportRequests = () => {
               <thead>
                 <tr className="bg-slate-50">
                   {['Request Id', 'Date', 'User Name', 'Driver Name', 'Transport Type', 'Trip Status', 'Payment Option', 'Action'].map((heading) => (
-                    <th key={heading} className="px-6 py-4 text-[13px] font-bold text-slate-900 border-b border-slate-100">
+                    <th key={heading} className="px-4 py-4 text-[13px] font-bold text-slate-900 border-b border-slate-100">
                       {heading}
                     </th>
                   ))}
@@ -168,22 +168,22 @@ const AirportRequests = () => {
                 ) : rows.length > 0 ? (
                   rows.map((row) => (
                     <tr key={row.id} className="hover:bg-slate-50/30">
-                      <td className="px-6 py-5 text-[14px] text-slate-600 font-medium">{row.requestId}</td>
-                      <td className="px-6 py-5 text-[14px] text-slate-600 font-medium">{formatDate(row.date)}</td>
-                      <td className="px-6 py-5 text-[14px] text-slate-600 font-medium">{row.userName}</td>
-                      <td className="px-6 py-5 text-[14px] text-slate-600 font-medium">{row.driverName}</td>
-                      <td className="px-6 py-5 text-[14px] text-slate-600 font-medium">{row.transportType}</td>
-                      <td className="px-6 py-5">
-                        <span className={`inline-block px-3 py-1 text-[10px] font-bold rounded uppercase ${STATUS_STYLES[row.tripStatus] || 'bg-slate-200 text-slate-700'}`}>
+                      <td className="px-4 py-5 text-[14px] text-slate-600 font-medium">{row.requestId}</td>
+                      <td className="px-4 py-5 text-[14px] text-slate-600 font-medium whitespace-nowrap">{formatDate(row.date)}</td>
+                      <td className="px-4 py-5 text-[14px] text-slate-600 font-medium">{row.userName}</td>
+                      <td className="px-4 py-5 text-[14px] text-slate-600 font-medium">{row.driverName}</td>
+                      <td className="px-4 py-5 text-[14px] text-slate-600 font-medium">{row.transportType}</td>
+                      <td className="px-4 py-5">
+                        <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold lowercase first-letter:uppercase ${STATUS_STYLES[row.tripStatus] || 'bg-slate-200 text-slate-700'}`}>
                           {row.tripStatus || 'UNKNOWN'}
                         </span>
                       </td>
-                      <td className="px-6 py-5">
-                        <span className={`inline-block px-3 py-1 text-[10px] font-bold rounded uppercase ${PAYMENT_STYLES[row.paymentOption] || 'bg-orange-500 text-white'}`}>
+                      <td className="px-4 py-5">
+                        <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold lowercase first-letter:uppercase ${PAYMENT_STYLES[row.paymentOption] || 'bg-slate-100 text-slate-700'}`}>
                           {row.paymentOption}
                         </span>
                       </td>
-                      <td className="px-6 py-5">
+                      <td className="px-4 py-5">
                         <button className="text-slate-400 hover:text-slate-800">
                           <MoreVertical size={18} />
                         </button>
@@ -200,10 +200,6 @@ const AirportRequests = () => {
               </tbody>
             </table>
           </div>
-
-          <button className="fixed bottom-10 right-10 w-14 h-14 bg-[#00BFA5] text-white rounded-full flex items-center justify-center shadow-xl hover:scale-105 transition-transform z-50">
-            <Menu size={24} />
-          </button>
         </div>
       </div>
     </div>

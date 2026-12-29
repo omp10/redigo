@@ -1,4 +1,5 @@
 import { asyncHandler } from "../../../../utils/asyncHandler.js";
+import { getRentalOvertimeSettings, updateRentalOvertimeSettings } from '../../services/rentalOvertimeService.js';
 import * as adminService from "../services/adminService.js";
 import ExcelJS from 'exceljs';
 import { BusBooking } from '../../user/models/BusBooking.js';
@@ -1315,6 +1316,16 @@ export const getRentalBookingRequests = asyncHandler(async (_req, res) =>
 export const getRentalTrackingDashboard = asyncHandler(async (_req, res) =>
   ok(res, await adminService.getRentalTrackingDashboard()),
 );
+export const getRentalOvertime = asyncHandler(async (_req, res) => ok(res, await getRentalOvertimeSettings()));
+
+export const updateRentalOvertime = asyncHandler(async (req, res) =>
+  ok(res, await updateRentalOvertimeSettings(req.body || {})),
+);
+
+export const getPendingRentalBookingCount = asyncHandler(async (_req, res) =>
+  ok(res, await adminService.countPendingRentalBookingRequests()),
+);
+
 export const updateRentalBookingRequest = asyncHandler(async (req, res) =>
   ok(res, await adminService.updateRentalBookingRequest(req.params.id, req.body, req.auth?.sub)),
 );

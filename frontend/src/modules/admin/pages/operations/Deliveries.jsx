@@ -5,15 +5,15 @@ import { adminService } from '../../services/adminService';
 const TABS = ['All', 'Completed', 'Cancelled', 'Upcoming', 'On Trip'];
 
 const STATUS_STYLES = {
-  COMPLETED: 'bg-[#17b8a6] text-white',
-  CANCELLED: 'bg-[#f26a4b] text-white',
-  UPCOMING: 'bg-[#f6b44f] text-white',
-  ON_TRIP: 'bg-[#4e8df6] text-white',
+  COMPLETED: 'bg-emerald-50 text-emerald-800',
+  CANCELLED: 'bg-rose-50 text-rose-700',
+  UPCOMING: 'bg-amber-50 text-amber-800',
+  ON_TRIP: 'bg-sky-50 text-sky-800',
 };
 
 const PAYMENT_STYLES = {
-  CASH: 'bg-[#17b8a6] text-white',
-  ONLINE: 'bg-[#4f46e5] text-white',
+  CASH: 'bg-slate-100 text-slate-700',
+  ONLINE: 'bg-slate-100 text-slate-700',
 };
 
 const unwrapResults = (response) => {
@@ -104,11 +104,11 @@ const Deliveries = () => {
                       type="button"
                       onClick={() => setActiveTab(tab)}
                       className={`relative pb-5 text-[14px] font-semibold tracking-tight transition ${
-                        isActive ? 'text-[#4054b2]' : 'text-gray-900 hover:text-[#4054b2]'
+                        isActive ? 'text-indigo-600' : 'text-gray-900 hover:text-indigo-600'
                       }`}
                     >
                       {tab}
-                      {isActive && <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#4054b2]" />}
+                      {isActive && <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-indigo-600" />}
                     </button>
                   );
                 })}
@@ -126,7 +126,7 @@ const Deliveries = () => {
                 </div>
                 <button
                   type="button"
-                  className="inline-flex items-center gap-2 rounded-md bg-[#f26a4b] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#eb5e3d]"
+                  className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#eb5e3d]"
                 >
                   <Filter size={16} strokeWidth={2.2} />
                   Filters

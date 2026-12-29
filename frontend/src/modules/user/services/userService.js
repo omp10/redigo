@@ -17,6 +17,8 @@ export const userService = {
     const response = await api.post('/users/rental-quote-requests', payload);
     return response;
   },
+  getRentalOvertime: async () => api.get('/common/rental-overtime'),
+  getUpiQr: async () => api.get('/common/upi-qr'),
   createRentalAdvanceOrder: async (payload) => {
     const response = await api.post('/users/rental-advance/razorpay/order', payload);
     return response;

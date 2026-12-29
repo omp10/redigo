@@ -247,7 +247,7 @@ const UserDetails = () => {
             <ArrowLeft size={20} />
           </button>
           <div>
-            <h1 className="text-xl font-black tracking-tight text-gray-900 uppercase">USER PROFILE</h1>
+            <h1 className="text-xl font-black tracking-tight text-gray-900">User profile</h1>
           </div>
         </div>
         <div className="flex items-center gap-2 text-[11px] font-bold text-gray-400 uppercase tracking-widest">
@@ -645,7 +645,7 @@ const UserDetails = () => {
       {/* BACK BUTTON */}
       <button 
          onClick={() => navigate('/admin/users')}
-         className="fixed bottom-10 right-10 w-14 h-14 bg-black text-white rounded-2xl shadow-2xl flex items-center justify-center hover:scale-110 active:scale-95 transition-all group z-50">
+         className="fixed bottom-10 right-10 w-14 h-14 bg-indigo-600 text-white rounded-2xl shadow-2xl flex items-center justify-center hover:scale-110 active:scale-95 transition-all group z-50">
          <ArrowLeft size={24} />
       </button>
 

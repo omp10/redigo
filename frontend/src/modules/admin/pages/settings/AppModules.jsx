@@ -214,7 +214,7 @@ const AppModules = ({ mode: propMode }) => {
       <div className="min-h-screen bg-[#F3F4F9] animate-in fade-in duration-500 font-sans flex flex-col">
         {/* Header matches Image 1 */}
         <div className="bg-white border-b border-gray-100 px-8 py-5 flex items-center justify-between shrink-0">
-          <h1 className="text-[14px] font-black text-slate-800 uppercase tracking-tight">APP MODULES</h1>
+          <h1 className="text-[14px] font-black text-slate-800 tracking-tight">App modules</h1>
           <div className="flex items-center gap-2 text-[11px] font-bold text-gray-400">
             <span>App Modules</span>
             <ChevronRight size={12} className="opacity-30" />
@@ -256,13 +256,13 @@ const AppModules = ({ mode: propMode }) => {
                   <button
                     type="button"
                     onClick={() => setIsFilterOpen((current) => !current)}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-[#EF6C4D] text-white rounded-lg text-[13px] font-bold shadow-md hover:bg-[#D95B3D] transition-colors"
+                    className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white rounded-lg text-[13px] font-bold shadow-md hover:bg-indigo-700 transition-colors"
                   >
                     <Filter size={16} /> {isFilterOpen ? 'Hide Filters' : 'Filters'}
                   </button>
                   <button 
                     onClick={() => navigate("create")}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-[#3B488C] text-white rounded-lg text-[13px] font-bold shadow-md hover:bg-[#2D3870] transition-colors"
+                    className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white rounded-lg text-[13px] font-bold shadow-md hover:bg-indigo-700 transition-colors"
                   >
                     <Plus size={18} /> Add App Modules
                   </button>
@@ -455,7 +455,7 @@ const AppModules = ({ mode: propMode }) => {
     <div className="min-h-screen bg-[#F3F4F9] animate-in fade-in duration-500 font-sans flex flex-col">
       {/* Header matches Image 2 */}
       <div className="bg-white border-b border-gray-200 px-8 py-4 flex items-center justify-between shrink-0 shadow-sm relative z-10">
-        <h1 className="text-[14px] font-black text-slate-900 uppercase tracking-tight">{isEdit ? 'EDIT' : 'CREATE'}</h1>
+        <h1 className="text-[14px] font-black text-slate-900 tracking-tight">{isEdit ? 'Edit' : 'Create'}</h1>
         <div className="flex items-center gap-2 text-[11px] font-bold text-gray-400">
           <span className="hover:text-indigo-600 cursor-pointer" onClick={() => navigate("/admin/pricing/app-modules")}>App Modules</span>
           <ChevronRight size={12} className="opacity-50" />

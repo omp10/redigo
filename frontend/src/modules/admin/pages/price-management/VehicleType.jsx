@@ -510,7 +510,7 @@ const VehicleType = ({ mode: propMode }) => {
             </div>
             <button
               onClick={() => navigate('/admin/pricing/vehicle-type/create')}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#ff6b4a] px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-orange-200 transition hover:bg-[#f55a37]"
+              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
             >
               <Plus size={18} />
               Add Vehicle
@@ -713,7 +713,7 @@ const VehicleType = ({ mode: propMode }) => {
                       onClick={() => updateForm('delivery_category', option.id)}
                       className={`rounded-[24px] border p-4 text-left transition-all ${
                         selected
-                          ? 'border-[#0047AB] bg-[#EEF4FF] shadow-md'
+                          ? 'border-indigo-600 bg-[#EEF4FF] shadow-md'
                           : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm'
                       }`}
                     >
@@ -726,7 +726,7 @@ const VehicleType = ({ mode: propMode }) => {
                           <p className="mt-1 text-xs font-medium leading-5 text-slate-500">{option.description}</p>
                         </div>
                         <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                          selected ? 'border-[#0047AB] bg-[#0047AB] text-white' : 'border-slate-300 bg-white'
+                          selected ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-white'
                         }`}>
                           {selected ? <CheckCircle2 size={12} /> : null}
                         </span>
@@ -1071,7 +1071,7 @@ const VehicleType = ({ mode: propMode }) => {
             <button
               onClick={handleSave}
               disabled={isSaving || loading}
-              className="inline-flex min-w-[180px] items-center justify-center gap-2 rounded-xl bg-[#2e3c78] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#24305f] disabled:opacity-60"
+              className="inline-flex min-w-[180px] items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
             >
               <Save size={16} />
               {isSaving ? 'Saving...' : id ? 'Update' : 'Create'}
@@ -1092,7 +1092,7 @@ const VehicleType = ({ mode: propMode }) => {
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.8 }}
-            className="fixed bottom-8 right-8 flex h-14 w-14 items-center justify-center rounded-full bg-[#14b8a6] text-white shadow-2xl"
+            className="fixed bottom-8 right-8 flex h-14 w-14 items-center justify-center rounded-full bg-indigo-600 text-white shadow-2xl"
           >
             <CheckCircle2 size={24} />
           </motion.div>

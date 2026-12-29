@@ -188,6 +188,9 @@ import {
   updatePaymentSettings,
   updatePaymentMethod,
   updatePoolingRoute,
+  getPendingRentalBookingCount,
+  getRentalOvertime,
+  updateRentalOvertime,
   updateRentalBookingRequest,
   updateRentalQuoteRequest,
   updatePreferenceStatus,
@@ -353,7 +356,10 @@ adminRouter.get('/admin/pooling-bookings', getPoolingBookings);
 adminRouter.patch('/admin/pooling-bookings/:id/status', updatePoolingBookingStatus);
 
 adminRouter.post('/admin/upload-image', uploadImage);
+adminRouter.get('/admin/rental-overtime', getRentalOvertime);
+adminRouter.patch('/admin/rental-overtime', updateRentalOvertime);
 adminRouter.get('/admin/rental-booking-requests', getRentalBookingRequests);
+adminRouter.get('/admin/rental-booking-requests/pending-count', getPendingRentalBookingCount);
 adminRouter.get('/admin/rental-tracking', getRentalTrackingDashboard);
 adminRouter.patch('/admin/rental-booking-requests/:id', updateRentalBookingRequest);
 adminRouter.get('/admin/rental-quote-requests', getRentalQuoteRequests);

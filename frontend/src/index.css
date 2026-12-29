@@ -190,36 +190,69 @@ body {
    specifically inside the Admin Panel, scoped under .redigo-admin-root.
    ========================================================================== */
 
+/* 0. Brand colour
+   Admin pages use Tailwind's indigo scale as their primary colour. Mapping that
+   scale to Redigo green here rebrands every page (and menus portalled to body). */
+body:has(.redigo-admin-root) {
+  --color-indigo-50: #eef8f1;
+  --color-indigo-100: #ddf3e5;
+  --color-indigo-200: #bce5ca;
+  --color-indigo-300: #8bd0a3;
+  --color-indigo-400: #4db273;
+  --color-indigo-500: #20a354;
+  --color-indigo-600: #168044;
+  --color-indigo-700: #0f6a37;
+  --color-indigo-800: #0c5a31;
+  --color-indigo-900: #0a4527;
+  --color-indigo-950: #062b18;
+}
+
 /* 1. Global Font and Typography Unification */
 .redigo-admin-root,
-.redigo-admin-root * {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+.redigo-admin-root *:not(.font-mono) {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+}
+
+.redigo-admin-root table {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Normalise oversized headers and weight discrepancies */
 .redigo-admin-root h1 {
   font-size: 1.5rem !important; /* Unified to 24px */
-  font-weight: 800 !important; /* Sleek bold */
-  letter-spacing: -0.025em !important;
+  line-height: 2rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
 }
 
 .redigo-admin-root h2 {
-  font-size: 1.25rem !important; /* Unified to 20px */
+  font-size: 1.125rem !important; /* Unified to 18px */
   font-weight: 700 !important;
-  letter-spacing: -0.02em !important;
+  letter-spacing: -0.015em !important;
 }
 
 .redigo-admin-root h3 {
   font-size: 1rem !important; /* Unified to 16px */
   font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
 }
 
-/* Adjust overly heavy weights (900/black) to professional bold/semibold */
-.redigo-admin-root .font-black {
-  font-weight: 800 !important;
-}
+.redigo-admin-root .font-black,
 .redigo-admin-root .font-extrabold {
-  font-weight: 800 !important;
+  font-weight: 700 !important;
+}
+
+/* Tiny letter-spaced capitals become readable labels */
+.redigo-admin-root :is([class*="text-[8px]"], [class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"]):not(h1, h2, h3) {
+  font-size: 12px !important;
+}
+
+.redigo-admin-root :is(.tracking-wide, .tracking-wider, .tracking-widest, [class*="tracking-[0."]):not(input) {
+  letter-spacing: 0 !important;
+}
+
+.redigo-admin-root .uppercase:not(input, textarea, select, .font-mono) {
+  text-transform: capitalize !important;
 }
 
 /* 2. Text Color Normalization */
@@ -240,12 +273,12 @@ body {
 
 .redigo-admin-root .text-slate-500,
 .redigo-admin-root .text-gray-500 {
-  color: #64748b !important; /* slate-500 */
+  color: #556479 !important; /* slate-500, darkened for contrast */
 }
 
 .redigo-admin-root .text-slate-400,
 .redigo-admin-root .text-gray-400 {
-  color: #94a3b8 !important; /* slate-400 */
+  color: #6b7a90 !important; /* slate-400, darkened for contrast */
 }
 
 /* 3. Outer Padding and Alignment Standardization */
@@ -254,44 +287,63 @@ body {
 .redigo-admin-root main > section,
 .redigo-admin-root main > form {
   padding: 0 !important;
-  background-color: transparent !important;
+  background: none !important;
   min-height: auto !important;
 }
 
 /* 4. Form Field Standardization (Inputs, Selects, Textareas) */
-.redigo-admin-root input[type="text"],
-.redigo-admin-root input[type="number"],
-.redigo-admin-root input[type="email"],
-.redigo-admin-root input[type="tel"],
-.redigo-admin-root input[type="password"],
-.redigo-admin-root select,
-.redigo-admin-root textarea {
-  border-radius: 8px !important; /* unified rounded-lg */
+.redigo-admin-root :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]), select, textarea) {
+  border-radius: 10px !important;
   border-color: #cbd5e1 !important; /* slate-300 */
   background-color: #ffffff !important;
   color: #1e293b !important; /* slate-800 */
   font-size: 0.875rem !important; /* text-sm */
-  transition: all 0.2s ease-in-out !important;
+  font-weight: 500 !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
 }
 
-.redigo-admin-root input[type="text"]:focus,
-.redigo-admin-root input[type="number"]:focus,
-.redigo-admin-root input[type="email"]:focus,
-.redigo-admin-root input[type="tel"]:focus,
-.redigo-admin-root input[type="password"]:focus,
-.redigo-admin-root select:focus,
-.redigo-admin-root textarea:focus {
-  border-color: #4f46e5 !important; /* Indigo-600 */
-  outline: 2px solid transparent !important;
-  outline-offset: 2px !important;
-  box-shadow: 0 0 0 1px #4f46e5 !important;
+.redigo-admin-root :is(input, textarea)::placeholder {
+  color: #7b899d !important;
+  font-weight: 400 !important;
+}
+
+.redigo-admin-root :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]), select, textarea):focus {
+  border-color: #168044 !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgb(22 128 68 / 0.14) !important;
+}
+
+.redigo-admin-root :is(input[type="checkbox"], input[type="radio"], input[type="range"]) {
+  accent-color: #168044;
+}
+
+/* Inputs that sit inside an already bordered search box */
+.redigo-admin-root input.bg-transparent,
+.redigo-admin-root input.bg-transparent:focus {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Dark buttons on pages were a second primary colour; use the brand one */
+.redigo-admin-root main :is(button, a):is(.bg-slate-900, .bg-slate-950, .bg-gray-900, .bg-gray-950, .bg-black) {
+  background-color: #168044 !important;
+}
+
+.redigo-admin-root main :is(button, a):is(.bg-slate-900, .bg-slate-950, .bg-gray-900, .bg-gray-950, .bg-black):hover {
+  background-color: #0f6a37 !important;
+}
+
+.redigo-admin-root :is(button, a):focus-visible {
+  outline: 2px solid #168044;
+  outline-offset: 2px;
 }
 
 /* 5. Card and Border Uniformity */
 .redigo-admin-root .rounded-xl,
 .redigo-admin-root .rounded-2xl,
-.redigo-admin-root .rounded-\[28px\] {
-  border-radius: 16px !important; /* Standardize premium rounded cards */
+.redigo-admin-root .rounded-3xl,
+.redigo-admin-root :is([class*="rounded-[2"], [class*="rounded-[3"], [class*="rounded-[4"]) {
+  border-radius: 14px !important; /* One card radius everywhere */
 }
 
 .redigo-admin-root .border-slate-200,
@@ -311,13 +363,21 @@ body {
 }
 
 .redigo-admin-root th {
-  color: #64748b !important; /* slate-500 */
-  font-size: 0.75rem !important;
-  font-weight: 700 !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.05em !important;
+  color: #475569 !important; /* slate-600 */
+  font-size: 0.8125rem !important;
+  font-weight: 600 !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
 }
 
 .redigo-admin-root td {
   border-color: #f1f5f9 !important;
+}
+
+.redigo-admin-root tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+.redigo-admin-root tbody tr:hover {
+  background-color: #f7faf8;
 }

@@ -169,7 +169,7 @@ const DriverIncentives = () => {
         code: 'FREEBIKESVC',
         image: bikeServiceImg,
         instructions: [
-          'Present the code FREEBIKESVC at any Rydon Partner Service Station.',
+          'Present the code FREEBIKESVC at any Redigo Partner Service Station.',
           'Get a comprehensive general servicing (worth ₹350) completely free.',
           'Includes filter cleaning, brake adjustment, and multi-point checkup.'
         ]
@@ -195,7 +195,7 @@ const DriverIncentives = () => {
         code: 'FREEHELMET',
         image: freeHelmetImg,
         instructions: [
-          'Visit your nearest Rydon Driver Hub.',
+          'Visit your nearest Redigo Driver Hub.',
           'Show coupon code FREEHELMET to the hub coordinator.',
           'Collect your brand-new ISI-certified safety helmet completely free.'
         ]

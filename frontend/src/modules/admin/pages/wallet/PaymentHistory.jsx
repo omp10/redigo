@@ -9,7 +9,7 @@ const PaymentHistory = () => {
     <div className="space-y-4">
       <div>
         <p className="text-[11px] font-black uppercase tracking-[0.24em] text-slate-400">Wallet</p>
-        <h1 className="mt-1 text-[22px] font-black tracking-tight text-slate-900">PAYMENT HISTORY</h1>
+        <h1 className="mt-1 text-[22px] font-black tracking-tight text-slate-900">Payment history</h1>
       </div>
 
       <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm">
@@ -42,7 +42,7 @@ const PaymentHistory = () => {
             </select>
           </div>
 
-          <button className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#4054b2] px-5 text-[13px] font-black uppercase tracking-[0.2em] text-white">
+          <button className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 text-[13px] font-black uppercase tracking-[0.2em] text-white">
             <Wallet size={16} />
             View Wallet
           </button>
@@ -65,7 +65,7 @@ const PaymentHistory = () => {
 
         <div className="mt-6 rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-5 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#4054b2] shadow-sm">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-indigo-600 shadow-sm">
               <CreditCard size={18} />
             </div>
             <div>

@@ -611,7 +611,7 @@ const PoolingManager = ({ mode: propMode }) => {
             <button
               type="button"
               onClick={() => navigate('/admin/pooling/create')}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#2e3c78] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#24305f]"
+              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700"
             >
               <Plus size={18} />
               Add Pooling Route
@@ -1279,7 +1279,7 @@ const PoolingManager = ({ mode: propMode }) => {
                 type="button"
                 onClick={handleSave}
                 disabled={isSaving || loading}
-                className="inline-flex min-w-[190px] items-center justify-center gap-2 rounded-xl bg-[#2e3c78] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#24305f] disabled:opacity-60"
+                className="inline-flex min-w-[190px] items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
               >
                 <Save size={16} />
                 {isSaving ? 'Saving...' : id ? 'Update Pooling Route' : 'Create Pooling Route'}
@@ -1302,7 +1302,7 @@ const PoolingManager = ({ mode: propMode }) => {
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.8 }}
-            className="fixed bottom-8 right-8 flex h-14 w-14 items-center justify-center rounded-full bg-[#14b8a6] text-white shadow-2xl"
+            className="fixed bottom-8 right-8 flex h-14 w-14 items-center justify-center rounded-full bg-indigo-600 text-white shadow-2xl"
           >
             <CheckCircle2 size={24} />
           </motion.div>

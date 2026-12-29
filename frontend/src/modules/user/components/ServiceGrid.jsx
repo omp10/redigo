@@ -2,43 +2,66 @@ import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useSettings, normalizeAssetUrl } from '../../../shared/context/SettingsContext';
-import toast from 'react-hot-toast';
+import busImage from '../../../assets/services/bus.webp';
+import courierImage from '../../../assets/services/courier.webp';
+import moversImage from '../../../assets/services/movers.webp';
+import parcelImage from '../../../assets/services/parcel.webp';
+import selfDriveImage from '../../../assets/services/self-drive.webp';
+import taxiImage from '../../../assets/services/taxi.webp';
+import truckImage from '../../../assets/services/truck.webp';
 
-const ServiceTile = ({ icon, label, description, path, navState, accentClass, loading }) => {
+const Motion = motion;
+
+// Shown when the admin has not uploaded an icon or the uploaded one cannot load.
+const getFallbackIcon = (module) => {
+  const name = String(module?.name || '').toLowerCase();
+
+  if (name.includes('pack') || name.includes('mover')) return moversImage;
+  if (module?.service_type === 'bus' || name.includes('bus')) return busImage;
+  if (module?.transport_type === 'delivery') {
+    if (module.service_type === 'outstation' || module.service_type === 'rental') return truckImage;
+    return name.includes('outstation') ? courierImage : parcelImage;
+  }
+  if (module?.service_type === 'rental') return selfDriveImage;
+  return taxiImage;
+};
+
+const ServiceTile = ({ icon, fallbackIcon, label, description, path, navState, loading }) => {
   const navigate = useNavigate();
+  const [failedIcon, setFailedIcon] = useState('');
 
   if (loading) {
     return (
-      <div className="flex w-full min-h-[112px] items-center justify-center">
-        <div className="flex h-[100px] w-[90%] animate-pulse flex-col items-center justify-center gap-2 rounded-[16px] border border-white/20 bg-white/65 px-1 py-1.5">
-        <div className="h-[72px] w-[72px] rounded-[16px] bg-gray-200" />
-          <div className="h-3 w-12 rounded-full bg-gray-200" />
-        </div>
+      <div className="flex min-h-[128px] animate-pulse flex-col items-center rounded-[18px] border border-slate-200/80 bg-white p-3">
+        <div className="h-[60px] w-full rounded-[12px] bg-slate-100" />
+        <div className="mt-4 h-3 w-14 rounded-full bg-slate-100" />
       </div>
     );
   }
 
-  return (
-    <motion.button
-      type="button"
-      whileHover={{ y: -1.5 }}
-      whileTap={{ scale: 0.98 }}
-      onClick={() => path && navigate(path, navState ? { state: navState } : undefined)}
-      className="flex h-full min-h-[112px] w-full items-center justify-center transition-transform"
-    >
-      <div className="flex h-[108px] w-[92%] flex-col items-center justify-center gap-1.5 px-1 py-1">
-        <div className={`flex h-[82px] w-[82px] items-center justify-center rounded-[18px] overflow-hidden ${accentClass || 'bg-gray-50'}`}>
-          <img src={icon} alt={label} className="h-[70px] w-[70px] object-contain scale-[1.12] mix-blend-multiply drop-shadow-sm" />
-        </div>
+  const imageSrc = icon && icon !== failedIcon ? icon : fallbackIcon;
 
-        <div className="flex flex-col items-center gap-0.5 text-center">
-          <span className="min-h-[24px] text-[10.5px] font-bold leading-tight tracking-tight text-slate-900 line-clamp-2 uppercase">
-            {label}
-          </span>
-          <span className="sr-only">{description}</span>
-        </div>
-      </div>
-    </motion.button>
+  return (
+    <Motion.button
+      type="button"
+      whileTap={{ scale: 0.97 }}
+      onClick={() => path && navigate(path, navState ? { state: navState } : undefined)}
+      className="flex min-h-[128px] w-full flex-col items-center rounded-[18px] border border-slate-200/80 bg-white px-1 pb-3 pt-3 transition-colors hover:border-[#168044]/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#168044]"
+    >
+      <span className="flex h-[60px] w-full items-center justify-center">
+        <img
+          src={imageSrc}
+          alt=""
+          draggable={false}
+          onError={() => icon && setFailedIcon(icon)}
+          className="max-h-[58px] max-w-[84px] object-contain mix-blend-multiply"
+        />
+      </span>
+      <span className="mt-2 flex min-h-[34px] items-center justify-center text-center text-[13px] max-[359px]:text-[12px] font-semibold leading-[17px] tracking-[-0.01em] text-slate-800">
+        <span className="line-clamp-3">{label}</span>
+      </span>
+      <span className="sr-only">{description}</span>
+    </Motion.button>
   );
 };
 
@@ -48,6 +71,8 @@ const ServiceGrid = () => {
   const location = useLocation();
 
   const getServiceKey = (service, index) => {
+    if (service?.id) return service.id;
+
     const label = String(service?.label || '').trim();
     const path = String(service?.path || '').trim();
     return label || path ? `${label || 'service'}-${path || index}` : `service-${index}`;
@@ -83,18 +108,6 @@ const ServiceGrid = () => {
     return { path: `${routePrefix}/ride/select-location` };
   };
 
-  const getAccent = (index) => {
-    const accnets = [
-      'bg-[linear-gradient(135deg,#F0FDF4_0%,#DCFCE7_100%)]', // Minty Green
-      'bg-[linear-gradient(135deg,#ECFEFF_0%,#CFFAFE_100%)]', // Light Cyan
-      'bg-[linear-gradient(135deg,#F0F9FF_0%,#E0F2FE_100%)]', // Sky Blue
-      'bg-[linear-gradient(135deg,#EBFDF5_0%,#D1FAE5_100%)]', // Emerald Green
-      'bg-[linear-gradient(135deg,#F4FBF7_0%,#D8F3E5_100%)]', // Subtle Teal
-      'bg-[linear-gradient(135deg,#FEFCE8_0%,#FEF9C3_100%)]', // Soft Gold
-    ];
-    return accnets[index % accnets.length];
-  };
-
   const { modules, loading: settingsLoading } = useSettings();
 
   useEffect(() => {
@@ -103,47 +116,40 @@ const ServiceGrid = () => {
     // Only show active modules
     const activeModules = (modules || []).filter(m => m.active);
     
-    const mapped = activeModules.map((m, idx) => ({
+    const mapped = activeModules.map((m) => ({
       ...getNavigationConfig(m),
       icon: normalizeAssetUrl(m.mobile_menu_icon),
       label: m.name,
       description: m.short_description,
-      accentClass: getAccent(idx)
+      fallbackIcon: getFallbackIcon(m),
+      id: m.id || m._id,
     }));
     
     setServices(mapped);
     setLoading(false);
   }, [modules, settingsLoading]);
 
-  const optionCount = loading ? '...' : services.length;
-  const optionLabel = services.length === 1 ? 'option' : 'options';
-
   return (
     <div className="px-5">
-      <motion.section
+      <Motion.section
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: 'easeOut' }}
-        className="py-1"
+        transition={{ duration: 0.4, delay: 0.05, ease: 'easeOut' }}
+        className="pt-2"
       >
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.26em] text-slate-400">Services</p>
-            <h2 className="mt-1 text-[18px] font-bold tracking-tight text-primary">Choose your ride</h2>
-            <p className="mt-0.5 text-[11px] font-bold text-slate-500">Tap to start quickly.</p>
-          </div>
-        </div>
+        <h2 className="text-[19px] font-bold leading-6 tracking-[-0.02em] text-slate-900">Our services</h2>
+        <p className="mt-1 text-[13px] font-medium leading-5 text-slate-500">Choose what you need today</p>
 
-        <div className="mt-4 grid auto-rows-fr grid-cols-3 gap-3 md:grid-cols-4">
+        <div className="mt-4 grid grid-cols-3 gap-2.5">
           {loading ? (
-             [...Array(4)].map((_, i) => <ServiceTile key={i} loading />)
+             [...Array(6)].map((_, i) => <ServiceTile key={i} loading />)
           ) : (
             services.map((service, index) => (
               <ServiceTile key={getServiceKey(service, index)} {...service} />
             ))
           )}
         </div>
-      </motion.section>
+      </Motion.section>
     </div>
   );
 };

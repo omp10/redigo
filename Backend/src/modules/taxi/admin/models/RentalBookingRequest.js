@@ -502,6 +502,11 @@ const rentalBookingRequestSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    // Extra-time rate copied when the timer starts. 0 minutes means an older booking without it.
+    overtime: {
+      amount: { type: Number, default: 0, min: 0 },
+      minutes: { type: Number, default: 0, min: 0 },
+    },
     completionRequestedAt: {
       type: Date,
       default: null,

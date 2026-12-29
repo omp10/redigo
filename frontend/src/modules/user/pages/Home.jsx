@@ -4,15 +4,10 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { CalendarClock, ChevronRight, Clock3, MapPin, ShieldCheck, User } from 'lucide-react';
 import HeaderGreeting from '../components/HeaderGreeting';
 import ServiceGrid from '../components/ServiceGrid';
-import LocationMapSection from '../components/LocationMapSection';
-import ActionsSection from '../components/ActionsSection';
-import PromoBanners from '../components/PromoBanners';
-import ExplorerSection from '../components/ExplorerSection';
-import CheckUsOutSection from '../components/CheckUsOutSection';
 import BottomNavbar from '../components/BottomNavbar';
 import carIcon from '../../../assets/icons/car.png';
 import bikeIcon from '../../../assets/icons/bike.png';
-import rajwadaSketchImg from '@/assets/rajwada_sketch.png';
+import rajwadaSketchImg from '@/assets/services/rajwada.webp';
 import autoIcon from '../../../assets/icons/auto.png';
 import deliveryIcon from '../../../assets/icons/Delivery.png';
 import api from '../../../shared/api/axiosInstance';
@@ -26,11 +21,12 @@ import {
   saveCurrentRide,
   clearCurrentRide,
 } from '../services/currentRideService';
+import { formatTimer, getRentalTimer } from '../../../shared/utils/rentalTimer';
+import toast from 'react-hot-toast';
 
 const Motion = motion;
 const ACTIVE_RIDE_SYNC_INTERVAL_MS = 15000;
 const IDLE_RIDE_SYNC_INTERVALS_MS = [60000, 120000, 180000];
-const DEFERRED_SECTION_DELAY_MS = 250;
 const FORCED_SYNC_COOLDOWN_MS = 10000;
 
 const getCurrentRideIcon = (ride) => {
@@ -149,7 +145,7 @@ const normalizeRentalCurrentRideSnapshot = (ride = {}, previousRide = {}) => {
     bookingReference,
     fare: rideMetrics?.currentCharge ?? ride.fare ?? previousRide.fare ?? ride.payableNow ?? 0,
     totalCost: ride.totalCost ?? previousRide.totalCost ?? 0,
-    advancePaid: ride.payableNow ?? ride.advancePaid ?? previousRide.advancePaid ?? 0,
+    advancePaid: ride.payment?.provider === 'cash' && ride.paymentStatus !== 'paid' ? 0 : ride.payableNow ?? ride.advancePaid ?? previousRide.advancePaid ?? 0,
     status: ride.status || previousRide.status || 'assigned',
     liveStatus: ride.status || ride.liveStatus || previousRide.liveStatus || 'assigned',
     serviceType: 'rental',
@@ -201,7 +197,6 @@ const Home = () => {
   });
   const [clockNow, setClockNow] = useState(() => Date.now());
   const [endingRide, setEndingRide] = useState(false);
-  const [showDeferredSections, setShowDeferredSections] = useState(false);
   const routePrefix = location.pathname.startsWith('/taxi/user') ? '/taxi/user' : '';
   const currentRideRef = useRef(currentRide);
   const lastSyncAtRef = useRef(0);
@@ -355,7 +350,7 @@ const Home = () => {
         state: nextRideState,
       });
     } catch (error) {
-      console.error(error);
+      toast.error(error?.message || 'Could not send the end ride request. Try again.');
     } finally {
       setEndingRide(false);
     }
@@ -383,31 +378,6 @@ const Home = () => {
 
     return () => window.clearInterval(timer);
   }, [shouldTickClock]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const scheduleDeferredSections = window.requestIdleCallback
-      ? window.requestIdleCallback(() => {
-        if (!cancelled) {
-          setShowDeferredSections(true);
-        }
-      }, { timeout: DEFERRED_SECTION_DELAY_MS })
-      : window.setTimeout(() => {
-        if (!cancelled) {
-          setShowDeferredSections(true);
-        }
-      }, DEFERRED_SECTION_DELAY_MS);
-
-    return () => {
-      cancelled = true;
-      if (typeof scheduleDeferredSections === 'number') {
-        window.clearTimeout(scheduleDeferredSections);
-        return;
-      }
-
-      window.cancelIdleCallback?.(scheduleDeferredSections);
-    };
-  }, []);
 
   useEffect(() => {
     const refreshCurrentRide = () => {
@@ -565,7 +535,14 @@ const Home = () => {
     return Math.max(Number(ride?.advancePaid || 0), packageCharge);
   };
 
-  const rentalCurrentCharge = serviceType === 'rental'
+  // Older bookings have no timer settings and keep the per-hour calculation.
+  const rentalTimer = serviceType === 'rental' ? getRentalTimer(currentRide, clockNow) : null;
+  const rentalDisplaySeconds = rentalTimer
+    ? rentalTimer.isOvertime ? rentalTimer.overtimeSeconds : rentalTimer.remainingSeconds
+    : rentalElapsedSeconds;
+  const rentalCurrentCharge = rentalTimer
+    ? rentalTimer.totalCharge
+    : serviceType === 'rental'
     ? computeRentalLiveCharge(currentRide, rentalElapsedSeconds)
     : Number(currentRide?.fare || 0);
 
@@ -576,42 +553,11 @@ const Home = () => {
     return `${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
   };
 
-  const rentalTimerLabel = serviceType === 'rental' ? formatRentalTime(rentalElapsedSeconds) : '';
-  const footerIllustrationBg = {
-    backgroundImage: `url(${rajwadaSketchImg})`,
-    backgroundRepeat: 'no-repeat',
-    backgroundPosition: 'center bottom',
-    backgroundSize: 'cover',
-  };
-  const footerIllustrationFadeMask = {
-    WebkitMaskImage:
-      'linear-gradient(to bottom, rgba(0,0,0,0.04) 0%, rgba(0,0,0,0.2) 20%, rgba(0,0,0,0.55) 45%, rgba(0,0,0,0.85) 70%, rgba(0,0,0,1) 85%, rgba(0,0,0,0) 100%)',
-    maskImage:
-      'linear-gradient(to bottom, rgba(0,0,0,0.04) 0%, rgba(0,0,0,0.2) 20%, rgba(0,0,0,0.55) 45%, rgba(0,0,0,0.85) 70%, rgba(0,0,0,1) 85%, rgba(0,0,0,0) 100%)',
-    WebkitMaskRepeat: 'no-repeat',
-    maskRepeat: 'no-repeat',
-    WebkitMaskSize: '100% 100%',
-    maskSize: '100% 100%',
-  };
-
-  const footerIllustrationEdgeBlurMask = {
-    WebkitMaskImage:
-      'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 16%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 100%)',
-    maskImage:
-      'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 16%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 100%)',
-    WebkitMaskRepeat: 'no-repeat',
-    maskRepeat: 'no-repeat',
-    WebkitMaskSize: '100% 100%',
-    maskSize: '100% 100%',
-  };
-
+  const rentalTimerLabel = rentalTimer
+    ? `${formatTimer(rentalDisplaySeconds)} ${rentalTimer.isOvertime ? 'extra' : 'left'}`
+    : serviceType === 'rental' ? formatRentalTime(rentalElapsedSeconds) : '';
   return (
-    <div className="min-h-screen bg-white pb-24 max-w-lg mx-auto relative overflow-hidden font-sans no-scrollbar">
-      <div className="absolute -top-16 right-[-40px] h-44 w-44 rounded-full bg-emerald-50/50 blur-3xl pointer-events-none" />
-      <div className="absolute top-52 left-[-60px] h-52 w-52 rounded-full bg-green-50/40 blur-3xl pointer-events-none" />
-      <div className="absolute bottom-28 right-[-40px] h-40 w-40 rounded-full bg-emerald-50/30 blur-3xl pointer-events-none" />
-
-
+    <div className="min-h-screen bg-[#F8FAF9] pb-24 max-w-lg mx-auto relative overflow-hidden font-sans no-scrollbar">
       <div className="relative z-10 space-y-4 pb-6">
         <HeaderGreeting />
 
@@ -686,11 +632,11 @@ const Home = () => {
 
         {/* Active Rental Dashboard - Only visible during active rentals */}
         {serviceType === 'rental' && (() => {
-          const rentalH = Math.floor(rentalElapsedSeconds / 3600);
-          const rentalM = Math.floor((rentalElapsedSeconds % 3600) / 60);
-          const rentalS = rentalElapsedSeconds % 60;
+          const rentalH = Math.floor(rentalDisplaySeconds / 3600);
+          const rentalM = Math.floor((rentalDisplaySeconds % 3600) / 60);
+          const rentalS = rentalDisplaySeconds % 60;
 
-          const includedHours = Math.max(
+          const includedHours = rentalTimer ? rentalTimer.bookedSeconds / 3600 : Math.max(
             Number(currentRide?.includedHours || 0),
             Number(currentRide?.selectedPackage?.durationHours || 0),
             Number(currentRide?.requestedHours || 0) > 0 && Number(currentRide?.extraHourRate || 0) <= 0 ? Number(currentRide.requestedHours) : 0,
@@ -698,7 +644,7 @@ const Home = () => {
           );
 
           const packageName = currentRide?.selectedPackage?.name || `${includedHours} hrs Package`;
-          const isExtraTime = (rentalElapsedSeconds / 3600) > includedHours;
+          const isExtraTime = rentalTimer ? rentalTimer.isOvertime : (rentalElapsedSeconds / 3600) > includedHours;
           const progressPercentage = Math.min(100, ((rentalElapsedSeconds / 3600) / includedHours) * 100);
 
           return (
@@ -753,7 +699,7 @@ const Home = () => {
                   {/* Right Side: Chronometer and Visual progress */}
                   <div className="col-span-7 pl-2 flex flex-col justify-center space-y-2">
                     <div className="space-y-1">
-                      <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400">Duration Elapsed</p>
+                      <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400">{!rentalTimer ? 'Duration elapsed' : isExtraTime ? 'Extra time' : 'Time left'}</p>
 
                       {/* Premium stopwatch display */}
                       <div className="flex items-center gap-1">
@@ -785,7 +731,7 @@ const Home = () => {
                       <div className="flex justify-between text-[9px] font-medium text-slate-400">
                         <span>Limit: {includedHours} hrs</span>
                         <span className={isExtraTime ? "text-emerald-700 font-semibold" : "text-emerald-600 font-semibold"}>
-                          {isExtraTime ? 'Extra Hours Incurred' : `${progressPercentage.toFixed(0)}% consumed`}
+                          {isExtraTime ? rentalTimer ? 'Booked time is over' : 'Extra Hours Incurred' : `${progressPercentage.toFixed(0)}% consumed`}
                         </span>
                       </div>
                       <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden border border-slate-200/30">
@@ -811,7 +757,7 @@ const Home = () => {
                       </span>
                     </div>
                     {isExtraTime && (
-                      <p className="text-[8px] font-medium text-emerald-700">Includes extra hour rates</p>
+                      <p className="text-[8px] font-medium text-emerald-700">{rentalTimer ? `Includes ₹${rentalTimer.extraCharge.toLocaleString('en-IN')} for extra time` : 'Includes extra hour rates'}</p>
                     )}
                   </div>
 
@@ -848,95 +794,25 @@ const Home = () => {
         })()}
 
         <ServiceGrid />
-        {showDeferredSections ? (
-          <>
 
-
-
-          </>
-        ) : (
-          <div className="space-y-4 px-5">
-            <div className="h-[170px] animate-pulse rounded-[20px] border border-white/80 bg-white/70 shadow-[0_10px_22px_rgba(15,23,42,0.05)]" />
-            <div className="h-[112px] animate-pulse rounded-[24px] border border-white/80 bg-white/70 shadow-[0_10px_22px_rgba(15,23,42,0.05)]" />
-            <div className="h-[160px] animate-pulse rounded-[24px] border border-white/80 bg-white/70 shadow-[0_10px_22px_rgba(15,23,42,0.05)]" />
-          </div>
-        )}
-        <div
-          className="relative w-full"
-          style={{
-            height: 360,
-          }}
-        >
-          <div className="absolute inset-0 pointer-events-none">
-            <div className="absolute top-0 inset-x-0 h-32 bg-gradient-to-b from-[#EEF2F7]/20 via-[#EEF2F7]/5 to-transparent" />
-            <div className="relative z-10 flex h-full items-start justify-center px-6 pt-10 text-left">
-              <div className="flex max-w-[340px] flex-col items-start px-2 py-2 -translate-x-4">
-                <svg viewBox="0 0 220 70" className="w-[180px] h-[58px] -translate-x-1.5 pointer-events-none drop-shadow-[0_8px_16px_rgba(16,185,129,0.12)]">
-                  <style>{`
-                    @import url('https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@700&display=swap');
-                    @keyframes drawPencil {
-                      0% {
-                        stroke-dashoffset: 1000;
-                        fill: rgba(16, 185, 129, 0);
-                      }
-                      75% {
-                        stroke-dashoffset: 0;
-                        fill: rgba(16, 185, 129, 0);
-                      }
-                      100% {
-                        stroke-dashoffset: 0;
-                        fill: rgba(16, 185, 129, 1);
-                      }
-                    }
-                    .pencil-sketch-text {
-                      font-family: 'Cabin Sketch', cursive, sans-serif;
-                      stroke: #10b981;
-                      stroke-width: 1.5px;
-                      fill: rgba(16, 185, 129, 0);
-                      stroke-dasharray: 1000;
-                      stroke-dashoffset: 1000;
-                      animation: drawPencil 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
-                    }
-                  `}</style>
-                  <text x="2" y="52" className="pencil-sketch-text text-[56px] font-bold tracking-tight">
-                    Redigo
-                  </text>
-                </svg>
-                <div className="mt-2 text-[14px] font-sans font-extrabold tracking-tight text-emerald-800">
-                  Your trusted ride partner
-                </div>
-                <div className="mt-2 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-600/70 flex items-center gap-1.5">
-                  Simple. Smart. Green.
-                  <img
-                    src="/flag-in.svg"
-                    alt="India"
-                    className="h-3 w-4 shrink-0"
-                    draggable={false}
-                  />
-                </div>
-              </div>
+        <section className="px-5 pt-3">
+          <div className="relative h-[300px] overflow-hidden rounded-[24px] bg-[#EAF6EE]">
+            <div className="relative z-10 p-5">
+              <p className="text-[24px] font-bold leading-7 tracking-[-0.03em] text-[#0C5A31]">Redigo</p>
+              <p className="mt-1.5 text-[15px] font-semibold leading-5 text-slate-800">Your trusted ride partner</p>
+              <p className="mt-1 flex items-center gap-1.5 text-[13px] font-medium leading-5 text-slate-600">
+                Simple. Smart. Green.
+                <img src="/flag-in.svg" alt="India" className="h-3 w-4 shrink-0" draggable={false} />
+              </p>
             </div>
-          </div>
-
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              filter: 'grayscale(1) contrast(1.08)',
-              ...footerIllustrationFadeMask,
-            }}
-          >
-            <div className="absolute inset-0" style={footerIllustrationBg} />
-            <div
-              className="absolute inset-0 opacity-55"
-              style={{
-                ...footerIllustrationBg,
-                filter: 'blur(3px)',
-                ...footerIllustrationEdgeBlurMask,
-              }}
+            <img
+              src={rajwadaSketchImg}
+              alt="Sketch of Rajwada Palace, Indore"
+              draggable={false}
+              className="pointer-events-none absolute left-1/2 top-[102px] w-[270px] max-w-none -translate-x-1/2 opacity-60 mix-blend-multiply"
             />
           </div>
-        </div>
+        </section>
       </div>
 
       <AnimatePresence>
@@ -997,7 +873,7 @@ const Home = () => {
                     {rentalTimerLabel}
                   </span>
                   <span className="rounded-full bg-emerald-50 px-2 py-1 text-emerald-700">
-                    Live charge Rs {rentalCurrentCharge.toFixed(0)}
+                    Live charge ₹{rentalCurrentCharge.toFixed(0)}
                   </span>
                 </div>
               ) : isScheduledAcceptedRide ? (

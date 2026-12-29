@@ -214,7 +214,7 @@ const TransportRideSettings = () => {
               <button 
                 onClick={handleUpdate}
                 disabled={saving}
-                className="bg-[#405189] text-white px-8 py-3 rounded-lg text-[13px] font-bold shadow-xl flex items-center gap-3 hover:bg-[#344475] active:scale-95 transition-all disabled:opacity-50"
+                className="bg-indigo-600 text-white px-8 py-3 rounded-lg text-[13px] font-bold shadow-xl flex items-center gap-3 hover:bg-indigo-700 active:scale-95 transition-all disabled:opacity-50"
               >
                 {saving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
                 Update
@@ -226,7 +226,7 @@ const TransportRideSettings = () => {
       {/* Floating Scroll Top */}
       <button
          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-         className="fixed bottom-10 right-10 bg-orange-500 text-white w-12 h-12 rounded-xl flex items-center justify-center shadow-2xl hover:bg-orange-600 transition-all z-50 hover:-translate-y-2 active:translate-y-0"
+         className="fixed bottom-10 right-10 bg-indigo-600 text-white w-12 h-12 rounded-xl flex items-center justify-center shadow-2xl hover:bg-indigo-700 transition-all z-50 hover:-translate-y-2 active:translate-y-0"
       >
          <ChevronUp size={24} />
       </button>

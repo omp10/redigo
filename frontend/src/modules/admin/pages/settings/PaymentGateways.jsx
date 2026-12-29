@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { adminService } from '../../services/adminService';
 import toast from 'react-hot-toast';
+import UpiQrSettings from './UpiQrSettings';
 
 const PaymentGateways = () => {
   const [loading, setLoading] = useState(true);
@@ -166,6 +167,11 @@ const PaymentGateways = () => {
           </button>
         </div>
       </div>
+
+      <UpiQrSettings
+        value={settings.upi_qr}
+        onSaved={(payload) => setSettings((prev) => ({ ...prev, upi_qr: payload.settings?.upi_qr || {} }))}
+      />
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
         {gatewayGroups.map((gw) => {

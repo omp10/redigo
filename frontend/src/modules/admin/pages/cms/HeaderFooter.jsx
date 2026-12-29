@@ -51,7 +51,7 @@ const HeaderFooter = () => {
            <span className="text-gray-700 font-medium">Index</span>
         </div>
         <div className="flex items-center justify-between">
-           <h1 className="text-xl font-semibold text-gray-900 tracking-tight italic decoration-indigo-200">Index</h1>
+           <h1 className="text-xl font-semibold text-gray-900 tracking-tight decoration-indigo-200">Index</h1>
         </div>
       </div>
 

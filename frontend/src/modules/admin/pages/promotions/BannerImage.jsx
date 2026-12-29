@@ -213,7 +213,7 @@ const BannerImage = () => {
     <div className="space-y-6 p-1 animate-in fade-in duration-500 font-sans text-gray-950 pb-20">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-[17px] font-black text-[#2D3A6E] uppercase tracking-tight italic leading-none mb-1">
+          <h1 className="text-[17px] font-black text-indigo-600 tracking-tight leading-none mb-1">
             {isCreateRoute ? 'CREATE' : 'BANNER IMAGE'}
           </h1>
           <div className="flex items-center gap-2 text-[11px] font-bold text-gray-400 uppercase tracking-widest leading-none">
@@ -257,7 +257,7 @@ const BannerImage = () => {
                 <button
                   type="button"
                   onClick={() => navigate(CREATE_PATH)}
-                  className="bg-[#2D3A6E] text-white h-10 px-5 rounded-lg flex items-center gap-2 text-[13px] font-bold hover:bg-[#1d2756] transition-all"
+                  className="bg-indigo-600 text-white h-10 px-5 rounded-lg flex items-center gap-2 text-[13px] font-bold hover:bg-indigo-700 transition-all"
                 >
                   <Plus size={16} />
                   Add Banner Image
@@ -341,7 +341,7 @@ const BannerImage = () => {
                   <button className="px-4 py-2 rounded-lg border border-gray-200 bg-white text-gray-400" disabled>
                     Prev
                   </button>
-                  <button className="px-4 py-2 rounded-lg bg-[#2D3A6E] text-white">1</button>
+                  <button className="px-4 py-2 rounded-lg bg-indigo-600 text-white">1</button>
                   <button className="px-4 py-2 rounded-lg border border-gray-200 bg-white text-gray-400" disabled>
                     Next
                   </button>
@@ -414,7 +414,7 @@ const BannerImage = () => {
                         setImagePreview(null);
                       }
                     }}
-                    className="rounded border-gray-300 text-[#2D3A6E] focus:ring-[#2D3A6E]"
+                    className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-600"
                   />
                   <span>Use image URL</span>
                 </label>
@@ -438,7 +438,7 @@ const BannerImage = () => {
               <button
                 type="submit"
                 disabled={saving}
-                className="h-10 px-6 bg-[#2D3A6E] text-white rounded-lg text-[13px] font-bold hover:bg-[#1d2756] transition-all inline-flex items-center gap-2 disabled:opacity-60"
+                className="h-10 px-6 bg-indigo-600 text-white rounded-lg text-[13px] font-bold hover:bg-indigo-700 transition-all inline-flex items-center gap-2 disabled:opacity-60"
               >
                 {saving ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
                 Save

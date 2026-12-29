@@ -163,7 +163,7 @@ const FleetNeededDocuments = () => {
               <ArrowLeft size={24} />
             </button>
             <div>
-              <h1 className="text-2xl font-black text-gray-900 tracking-tight uppercase leading-none mb-2">
+              <h1 className="text-2xl font-black text-gray-900 tracking-tight leading-none mb-2">
                   {editingId ? 'Edit Requirement' : 'Create Requirement'}
               </h1>
               <div className="flex items-center gap-2 text-[11px] font-black text-gray-400 uppercase tracking-widest leading-none">
@@ -342,7 +342,7 @@ const FleetNeededDocuments = () => {
                         <h3 className="text-3xl font-black text-gray-950 uppercase tracking-tight italic leading-none mb-3">CREATE RECORD</h3>
                         <p className="text-[11px] font-bold text-gray-400 uppercase tracking-[0.3em]">Configure Document Compliance Protocol</p>
                      </div>
-                     <div className="w-16 h-16 bg-indigo-50 rounded-3xl flex items-center justify-center text-[#2D3A6E] group-hover:rotate-12 transition-transform">
+                     <div className="w-16 h-16 bg-indigo-50 rounded-3xl flex items-center justify-center text-indigo-600 group-hover:rotate-12 transition-transform">
                         <Shield size={32} strokeWidth={2.5} />
                      </div>
                   </div>
@@ -353,14 +353,14 @@ const FleetNeededDocuments = () => {
                            Document Name <span className="text-rose-500">*</span>
                         </label>
                         <div className="relative group">
-                           <FileText className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-[#2D3A6E] transition-colors" size={20} />
+                           <FileText className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-indigo-600 transition-colors" size={20} />
                            <input 
                              type="text" 
                              placeholder="Enter Name"
                              required
                              value={formData.name}
                              onChange={(e) => setFormData({...formData, name: e.target.value})}
-                             className="w-full h-16 pl-14 pr-6 bg-gray-50 border-2 border-transparent rounded-2xl text-[15px] font-bold text-gray-900 outline-none focus:bg-white focus:border-[#2D3A6E]/10 transition-all shadow-inner"
+                             className="w-full h-16 pl-14 pr-6 bg-gray-50 border-2 border-transparent rounded-2xl text-[15px] font-bold text-gray-900 outline-none focus:bg-white focus:border-indigo-600/10 transition-all shadow-inner"
                            />
                         </div>
                      </div>
@@ -370,12 +370,12 @@ const FleetNeededDocuments = () => {
                            Image Type <span className="text-rose-500">*</span>
                         </label>
                         <div className="relative group">
-                           <LayoutGrid className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-[#2D3A6E] transition-colors" size={20} />
+                           <LayoutGrid className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-indigo-600 transition-colors" size={20} />
                            <select 
                              required
                              value={formData.image_type}
                              onChange={(e) => setFormData({...formData, image_type: e.target.value})}
-                             className="w-full h-16 pl-14 pr-12 bg-gray-50 border-2 border-transparent rounded-2xl text-[15px] font-bold text-gray-950 outline-none appearance-none focus:bg-white focus:border-[#2D3A6E]/10 transition-all shadow-inner cursor-pointer"
+                             className="w-full h-16 pl-14 pr-12 bg-gray-50 border-2 border-transparent rounded-2xl text-[15px] font-bold text-gray-950 outline-none appearance-none focus:bg-white focus:border-indigo-600/10 transition-all shadow-inner cursor-pointer"
                            >
                              <option value="">Select</option>
                              <option value="front">Front</option>
@@ -390,12 +390,12 @@ const FleetNeededDocuments = () => {
                            Has Expiry Date <span className="text-rose-500">*</span>
                         </label>
                         <div className="relative group">
-                           <ClipboardCheck className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-[#2D3A6E] transition-colors" size={20} />
+                           <ClipboardCheck className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-indigo-600 transition-colors" size={20} />
                            <select 
                              required
                              value={formData.has_expiry_date}
                              onChange={(e) => setFormData({...formData, has_expiry_date: e.target.value})}
-                             className="w-full h-16 pl-14 pr-12 bg-gray-50 border-2 border-transparent rounded-2xl text-[15px] font-bold text-gray-950 outline-none appearance-none focus:bg-white focus:border-[#2D3A6E]/10 transition-all shadow-inner cursor-pointer"
+                             className="w-full h-16 pl-14 pr-12 bg-gray-50 border-2 border-transparent rounded-2xl text-[15px] font-bold text-gray-950 outline-none appearance-none focus:bg-white focus:border-indigo-600/10 transition-all shadow-inner cursor-pointer"
                            >
                              <option value="">Select</option>
                              <option value="1">Yes</option>
@@ -410,12 +410,12 @@ const FleetNeededDocuments = () => {
                            Has Identify Number <span className="text-rose-500">*</span>
                         </label>
                         <div className="relative group">
-                           <Info className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-[#2D3A6E] transition-colors" size={20} />
+                           <Info className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-indigo-600 transition-colors" size={20} />
                            <select 
                              required
                              value={formData.has_identify_number}
                              onChange={(e) => setFormData({...formData, has_identify_number: e.target.value})}
-                             className="w-full h-16 pl-14 pr-12 bg-gray-50 border-2 border-transparent rounded-2xl text-[15px] font-bold text-gray-950 outline-none appearance-none focus:bg-white focus:border-[#2D3A6E]/10 transition-all shadow-inner cursor-pointer font-sans"
+                             className="w-full h-16 pl-14 pr-12 bg-gray-50 border-2 border-transparent rounded-2xl text-[15px] font-bold text-gray-950 outline-none appearance-none focus:bg-white focus:border-indigo-600/10 transition-all shadow-inner cursor-pointer font-sans"
                            >
                              <option value="">Select</option>
                              <option value="1">Yes</option>
@@ -434,11 +434,11 @@ const FleetNeededDocuments = () => {
                                 onChange={(e) => setFormData({...formData, is_editable: e.target.checked})}
                                 className="peer hidden"
                               />
-                              <div className="w-7 h-7 border-2 border-gray-200 rounded-lg group-hover/check:border-[#2D3A6E]/50 transition-all peer-checked:bg-[#2D3A6E] peer-checked:border-[#2D3A6E] flex items-center justify-center text-white">
+                              <div className="w-7 h-7 border-2 border-gray-200 rounded-lg group-hover/check:border-indigo-600/50 transition-all peer-checked:bg-indigo-600 peer-checked:border-indigo-600 flex items-center justify-center text-white">
                                  <Check size={16} strokeWidth={4} className="scale-0 peer-checked:scale-100 transition-transform" />
                               </div>
                            </div>
-                           <span className="text-[13px] font-black text-gray-900 uppercase tracking-widest italic group-hover/check:text-[#2D3A6E] transition-colors">Is Editable?</span>
+                           <span className="text-[13px] font-black text-gray-900 uppercase tracking-widest italic group-hover/check:text-indigo-600 transition-colors">Is Editable?</span>
                         </label>
 
                         <label className="flex items-center gap-4 cursor-pointer group/check">
@@ -449,11 +449,11 @@ const FleetNeededDocuments = () => {
                                 onChange={(e) => setFormData({...formData, is_required: e.target.checked})}
                                 className="peer hidden"
                               />
-                              <div className="w-7 h-7 border-2 border-gray-200 rounded-lg group-hover/check:border-[#2D3A6E]/50 transition-all peer-checked:bg-[#2D3A6E] peer-checked:border-[#2D3A6E] flex items-center justify-center text-white">
+                              <div className="w-7 h-7 border-2 border-gray-200 rounded-lg group-hover/check:border-indigo-600/50 transition-all peer-checked:bg-indigo-600 peer-checked:border-indigo-600 flex items-center justify-center text-white">
                                  <Check size={16} strokeWidth={4} className="scale-0 peer-checked:scale-100 transition-transform" />
                               </div>
                            </div>
-                           <span className="text-[13px] font-black text-gray-900 uppercase tracking-widest italic group-hover/check:text-[#2D3A6E] transition-colors">Is Required?</span>
+                           <span className="text-[13px] font-black text-gray-900 uppercase tracking-widest italic group-hover/check:text-indigo-600 transition-colors">Is Required?</span>
                         </label>
                      </div>
 
@@ -468,7 +468,7 @@ const FleetNeededDocuments = () => {
                          <button 
                            type="submit"
                            disabled={submitting}
-                           className="h-16 px-12 bg-[#2D3A6E] text-white rounded-[28px] text-[13px] font-black uppercase tracking-[0.2em] flex items-center gap-3 hover:bg-[#1e274a] transition-all shadow-2xl shadow-indigo-200 active:scale-95 disabled:opacity-50"
+                           className="h-16 px-12 bg-indigo-600 text-white rounded-[28px] text-[13px] font-black uppercase tracking-[0.2em] flex items-center gap-3 hover:bg-[#1e274a] transition-all shadow-2xl shadow-indigo-200 active:scale-95 disabled:opacity-50"
                          >
                             {submitting ? <Loader2 className="animate-spin" size={20} /> : <Save size={20} />}
                             {editingId ? 'Update Requirement' : 'Save'}

@@ -10,6 +10,8 @@ import {
   Tag,
 } from 'lucide-react';
 import { toHistorySafeState } from '../../../../shared/utils/historyState';
+import { getRentalAdvance } from './rentalAdvance';
+import { useRentalOvertimeText } from './useRentalOvertime';
 
 const WEEK_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const TIME_OPTIONS = [
@@ -108,7 +110,7 @@ const DateTimePickerCard = ({
           <Icon size={13} className="text-slate-900" strokeWidth={2.5} />
         </div>
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500/80">
+          <p className="text-[13px] font-semibold text-slate-600">
             {title}
           </p>
           <p className="text-[12px] font-bold text-slate-800 mt-1">
@@ -160,7 +162,7 @@ const DateTimePickerCard = ({
                 onClick={() => onDateSelect(day)}
                 className={`h-10 rounded-[12px] text-[12px] font-bold transition-all ${
                   selected
-                    ? 'bg-slate-950 text-white shadow-[0_8px_20px_rgba(15,23,42,0.18)]'
+                    ? 'bg-[#168044] text-white shadow-[0_8px_20px_rgba(15,23,42,0.18)]'
                     : disabled
                       ? 'bg-white/40 text-slate-300'
                       : 'bg-white text-slate-700 border border-slate-100 hover:border-slate-300'
@@ -174,7 +176,7 @@ const DateTimePickerCard = ({
       </div>
 
       <div>
-        <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500/80 mb-3">
+        <p className="text-[13px] font-semibold text-slate-600 mb-3">
           Select Time
         </p>
         <div className="grid grid-cols-3 gap-2">
@@ -192,7 +194,7 @@ const DateTimePickerCard = ({
                 onClick={() => onTimeSelect(time)}
                 className={`rounded-[12px] px-3 py-2.5 text-[11px] font-bold transition-all ${
                   selected
-                    ? 'bg-slate-950 text-white'
+                    ? 'bg-[#168044] text-white'
                     : disabled
                       ? 'bg-slate-100 text-slate-300'
                       : 'bg-slate-50 text-slate-600 border border-slate-100 hover:border-slate-300'
@@ -213,6 +215,7 @@ const RentalSchedule = () => {
   const location = useLocation();
   const routePrefix = location.pathname.startsWith('/taxi/user') ? '/taxi/user' : '';
   const { vehicle, duration, selectedPackage, serviceLocation } = location.state || {};
+  const overtimeText = useRentalOvertimeText();
 
   if (!vehicle) {
     navigate(`${routePrefix}/rental`);
@@ -328,7 +331,7 @@ const RentalSchedule = () => {
 
   return (
     <div className="min-h-screen bg-[linear-gradient(180deg,#F8FAFC_0%,#F3F4F6_38%,#EEF2F7_100%)] max-w-lg mx-auto font-sans pb-28 relative overflow-hidden">
-      <div className="absolute -top-16 right-[-40px] h-44 w-44 rounded-full bg-orange-100/60 blur-3xl pointer-events-none" />
+      <div className="absolute -top-16 right-[-40px] h-44 w-44 rounded-full bg-emerald-100/60 blur-3xl pointer-events-none" />
 
       <motion.header
         initial={{ opacity: 0, y: -10 }}
@@ -338,7 +341,7 @@ const RentalSchedule = () => {
       >
         <div className="bg-white/85 backdrop-blur-2xl px-5 pt-12 pb-5 border-b border-white/40 shadow-[0_8px_32px_rgba(15,23,42,0.06)] relative overflow-hidden">
           {/* Subtle accent gradients */}
-          <div className="absolute top-0 right-0 h-32 w-32 rounded-full bg-orange-400/5 blur-[40px] pointer-events-none" />
+          <div className="absolute top-0 right-0 h-32 w-32 rounded-full bg-emerald-400/5 blur-[40px] pointer-events-none" />
           <div className="absolute top-0 left-0 h-24 w-24 rounded-full bg-blue-400/5 blur-[40px] pointer-events-none" />
 
           <div className="relative flex items-center justify-between gap-4">
@@ -347,12 +350,12 @@ const RentalSchedule = () => {
                 whileHover={{ x: -2 }}
                 whileTap={{ scale: 0.92 }}
                 onClick={() => navigate(-1)}
-                className="w-10 h-10 rounded-2xl bg-slate-900 flex items-center justify-center shadow-[0_4px_12px_rgba(15,23,42,0.15)] shrink-0 group transition-all"
+                className="w-10 h-10 rounded-2xl bg-[#168044] flex items-center justify-center shadow-[0_4px_12px_rgba(15,23,42,0.15)] shrink-0 group transition-all"
               >
                 <ArrowLeft size={20} className="text-white group-hover:opacity-80 transition-opacity" strokeWidth={2.5} />
               </motion.button>
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500/60 leading-none mb-1.5">Schedule · {vehicle.name}</p>
+                <p className="text-[13px] font-semibold text-slate-600 leading-none mb-1.5">Schedule · {vehicle.name}</p>
                 <h1 className="text-[22px] font-[900] tracking-tight text-slate-950 leading-none">Date & Time</h1>
               </div>
             </div>
@@ -368,12 +371,12 @@ const RentalSchedule = () => {
             transition={{ delay: 0.03 }}
             className="rounded-[20px] border border-white/80 bg-white/90 shadow-[0_4px_14px_rgba(15,23,42,0.05)] px-5 py-4 space-y-2"
           >
-            <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500/80">
+            <p className="text-[13px] font-semibold text-slate-600">
               Rental Setup
             </p>
             {selectedPackage ? (
               <p className="text-[13px] font-bold text-slate-900">
-                {selectedPackage.label} - Rs.{selectedPackage.price}
+                {selectedPackage.label} - ₹{selectedPackage.price}
               </p>
             ) : null}
             {serviceLocation?.name ? (
@@ -439,7 +442,7 @@ const RentalSchedule = () => {
                 <div className="w-7 h-7 rounded-[9px] bg-emerald-50 flex items-center justify-center">
                   <Tag size={13} className="text-emerald-500" strokeWidth={2.5} />
                 </div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500/80">
+                <p className="text-[13px] font-semibold text-slate-600">
                   Cost Estimate
                 </p>
               </div>
@@ -447,14 +450,16 @@ const RentalSchedule = () => {
                 <div className="space-y-0.5">
                   <p className="text-[12px] font-bold text-slate-400">{vehicle.name}</p>
                   <p className="text-[12px] font-bold text-slate-400">
-                    {hours} hrs - Rs.{selectedPackage?.price || vehicle.prices[duration]}/{suffix}
+                    {hours} hrs - ₹{selectedPackage?.price || vehicle.prices[duration]}/{suffix}
                   </p>
                   {selectedPackage?.durationHours ? (
                     <p className="text-[11px] font-bold text-slate-400">
-                      Includes {includedHours} hrs for Rs.{basePrice}
+                      Includes {includedHours} hrs for ₹{basePrice}
                       {extraHours > 0
-                        ? ` + ${Math.ceil(extraHours)} extra hr x Rs.${extraHourRate}`
-                        : ' with no extra-hour charge'}
+                        ? ` + ${Math.ceil(extraHours)} extra hr x ₹${extraHourRate}`
+                        : extraHourRate > 0
+                          ? `. Each extra hour you book is ₹${extraHourRate}`
+                          : ''}
                     </p>
                   ) : null}
                 </div>
@@ -463,14 +468,23 @@ const RentalSchedule = () => {
                     Total
                   </p>
                   <p className="text-[28px] font-extrabold text-slate-950 leading-none">
-                    Rs.{totalCost}
+                    ₹{totalCost}
                   </p>
-                  <p className="text-[10px] font-bold text-slate-400">+ deposit (refundable)</p>
+                  <p className="text-[12px] text-slate-500">
+                    {getRentalAdvance(vehicle, totalCost) > 0
+                      ? `₹${getRentalAdvance(vehicle, totalCost)} advance`
+                      : 'By QR code or cash'}
+                  </p>
                 </div>
               </div>
             </motion.div>
           ) : null}
         </AnimatePresence>
+
+        <p className="px-1 text-[13px] leading-relaxed text-slate-600">
+          Next, upload your documents. Your booking then goes to the admin for approval, and your rental time starts when it is approved.
+          {overtimeText ? ` After the booked time ends, ${overtimeText} is added.` : ''}
+        </p>
       </div>
 
       <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg px-5 pb-6 pt-3 bg-gradient-to-t from-[#EEF2F7] via-[#F3F4F6]/95 to-transparent pointer-events-none z-30">
@@ -491,7 +505,7 @@ const RentalSchedule = () => {
             })
           }
           className={`pointer-events-auto w-full py-4 rounded-[18px] text-[15px] font-bold text-white shadow-[0_8px_24px_rgba(15,23,42,0.18)] flex items-center justify-center gap-2 transition-all ${
-            isValid ? 'bg-slate-950' : 'bg-slate-300'
+            isValid ? 'bg-[#168044]' : 'bg-slate-300'
           }`}
         >
           Continue <ChevronRight size={17} strokeWidth={2.5} className="opacity-50" />

@@ -251,7 +251,7 @@ const RentalQuoteRequests = () => {
                       type="button"
                       onClick={() => saveRequest(item)}
                       disabled={savingId === id}
-                      className="w-full rounded-xl bg-[#2e3c78] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#24305f] disabled:opacity-60"
+                      className="w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
                     >
                       {savingId === id ? 'Saving...' : 'Save Quote Request'}
                     </button>

@@ -71,7 +71,7 @@ const TipSettings = () => {
       
       {/* Header Block */}
       <div className="mb-10 flex items-center justify-between">
-        <h1 className="text-[15px] font-black text-gray-800 uppercase tracking-widest">TIP SETTINGS</h1>
+        <h1 className="text-[15px] font-black text-gray-800 tracking-widest">Tip settings</h1>
         <div className="flex items-center gap-1.5 text-[11px] font-bold text-gray-400 uppercase tracking-widest">
            <span>Tip Settings</span>
            <ChevronRight size={12} strokeWidth={3} />
@@ -87,7 +87,7 @@ const TipSettings = () => {
            <button
              onClick={() => setSettings(s => ({ ...s, enable_tips: s.enable_tips === "1" ? "0" : "1" }))}
              className={`w-14 h-7 rounded-full relative transition-all duration-300 ${
-               settings.enable_tips === "1" ? 'bg-[#405189]' : 'bg-gray-300'
+               settings.enable_tips === "1" ? 'bg-indigo-600' : 'bg-gray-300'
              }`}
            >
              <div className={`w-5 h-5 bg-white rounded-full absolute top-1 transition-all duration-300 ${settings.enable_tips === "1" ? 'right-1' : 'left-1'}`} />
@@ -115,7 +115,7 @@ const TipSettings = () => {
                     <button 
                       onClick={handleUpdate}
                       disabled={saving}
-                      className="bg-[#405189] text-white px-8 py-2 rounded-lg text-sm font-semibold hover:bg-[#344475] transition-all flex items-center gap-2 shadow-sm"
+                      className="bg-indigo-600 text-white px-8 py-2 rounded-lg text-sm font-semibold hover:bg-indigo-700 transition-all flex items-center gap-2 shadow-sm"
                     >
                       {saving ? <Loader2 size={16} className="animate-spin" /> : "Save"}
                     </button>
@@ -170,8 +170,8 @@ const TipSettings = () => {
                                  </div>
 
                                  <div className="flex gap-2 pt-2">
-                                    <button className="flex-1 border border-[#2B3B93] text-[#2B3B93] font-bold py-2 rounded-xl text-[10px] uppercase">Cancel</button>
-                                    <button className="flex-1 bg-[#2B3B93] text-white font-bold py-2 rounded-xl text-[10px] uppercase shadow-lg shadow-blue-100">Add Tip</button>
+                                    <button className="flex-1 border border-indigo-600 text-indigo-600 font-bold py-2 rounded-xl text-[10px] uppercase">Cancel</button>
+                                    <button className="flex-1 bg-indigo-600 text-white font-bold py-2 rounded-xl text-[10px] uppercase shadow-lg shadow-blue-100">Add Tip</button>
                                  </div>
                               </div>
                           </div>

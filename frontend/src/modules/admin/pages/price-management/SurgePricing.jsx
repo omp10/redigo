@@ -89,7 +89,7 @@ const SurgePricing = () => {
            <span className="text-gray-700 font-semibold tracking-tight uppercase">Surge Control</span>
         </div>
         <div className="flex items-center justify-between">
-           <h1 className="text-xl font-bold text-gray-900 tracking-tight">SURGE PRICING</h1>
+           <h1 className="text-xl font-bold text-gray-900 tracking-tight">Surge pricing</h1>
            <button 
              onClick={() => navigate(-1)}
              className="flex items-center gap-2 px-4 py-2 text-sm text-gray-600 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-all font-semibold shadow-sm"

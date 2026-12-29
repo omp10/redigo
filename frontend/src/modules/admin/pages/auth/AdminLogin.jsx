@@ -1,38 +1,39 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShieldCheck, Mail, Lock, ArrowRight, Loader2, AlertCircle, KeyRound, CheckCircle2, ArrowLeft, Building2 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AlertCircle, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
 import { adminService } from '../../services/adminService';
 import { useSettings } from '../../../../shared/context/SettingsContext';
+import brandMark from '../../../../assets/redigologo.png';
+import taxiImage from '../../../../assets/services/taxi.webp';
 
-const InputField = ({ icon: Icon, type, placeholder, value, onChange, id, ...props }) => (
-  <div className="relative group">
-    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-slate-900 transition-colors">
-      <Icon size={18} strokeWidth={2.5} />
+const InputField = ({ icon, label, id, trailing, ...props }) => (
+  <div>
+    <label htmlFor={id} className="mb-1.5 block text-[14px] font-semibold text-slate-800">{label}</label>
+    <div className="relative">
+      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500">
+        {React.createElement(icon, { size: 18 })}
+      </span>
+      <input
+        id={id}
+        className="h-12 w-full border border-slate-300 bg-white pl-11 pr-12 text-slate-900 outline-none"
+        {...props}
+      />
+      {trailing}
     </div>
-    <input
-      id={id}
-      type={type}
-      placeholder={placeholder}
-      value={value}
-      onChange={onChange}
-      className="w-full pl-12 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-[14px] font-bold text-slate-900 placeholder:text-slate-300 outline-none focus:bg-white focus:border-slate-900 focus:ring-8 focus:ring-slate-900/5 transition-all"
-      {...props}
-    />
   </div>
 );
 
 const AdminLogin = () => {
   const { settings } = useSettings();
-  const [view, setView] = useState('login'); 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  const appLogo = settings.general?.logo || settings.customization?.logo;
+  const appLogo = settings.general?.logo || settings.customization?.logo || brandMark;
   const appName = settings.general?.app_name || 'Redigo';
 
   const resetMessages = () => {
@@ -57,125 +58,80 @@ const AdminLogin = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] flex flex-col font-sans overflow-hidden">
-      {/* Immersive Decorative Elements */}
-      <div className="fixed inset-0 pointer-events-none">
-         <div className="absolute top-[-10%] right-[-5%] w-[60%] h-[60%] bg-white rounded-full blur-[160px] opacity-60" />
-         <div className="absolute bottom-[-10%] left-[-5%] w-[50%] h-[50%] bg-slate-100 rounded-full blur-[140px] opacity-40" />
-      </div>
+    <div className="grid h-screen overflow-y-auto bg-white font-sans lg:grid-cols-[1fr_1.05fr]">
+      <main className="flex items-center justify-center px-6 py-10">
+        <div className="w-full max-w-[400px]">
+          <button type="button" onClick={() => navigate('/')} className="flex items-center gap-3 rounded-lg">
+            <span className="flex h-11 w-11 items-center justify-center rounded-[12px] border border-slate-200 p-1.5">
+              <img src={appLogo} alt="" className="h-full w-full object-contain" />
+            </span>
+            <span className="text-[18px] font-bold tracking-[-0.02em] text-slate-900">{appName}</span>
+          </button>
 
-      <main className="flex-1 flex flex-col items-center justify-center p-6 relative z-10">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="w-full max-w-[440px]"
-        >
-          {/* Brand Header */}
-          <div className="flex flex-col items-center text-center mb-12">
-            <motion.div 
-              whileHover={{ scale: 1.05 }}
-              onClick={() => navigate('/')}
-              className="cursor-pointer mb-8"
-            >
-              {appLogo ? (
-                <div className="bg-white p-4 rounded-[2.5rem] shadow-2xl shadow-slate-200/50">
-                   <img src={appLogo} alt={appName} className="h-12 w-auto object-contain" />
-                </div>
-              ) : (
-                <div className="w-20 h-20 bg-slate-900 rounded-[2.5rem] flex items-center justify-center text-white shadow-2xl shadow-slate-900/20">
-                   <ShieldCheck size={36} strokeWidth={2} />
-                </div>
-              )}
-            </motion.div>
-            
-            <div className="space-y-2">
-              <h1 className="text-3xl font-black text-slate-900 tracking-tight leading-tight">Terminal Access</h1>
-              <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.4em]">{appName} Cloud Services</p>
+          <h1 className="mt-10 text-2xl font-bold text-slate-900">Sign in to admin</h1>
+          <p className="mt-1.5 text-[15px] text-slate-500">Manage rides, drivers, pricing and payouts.</p>
+
+          {error && (
+            <div role="alert" className="mt-6 flex items-start gap-2.5 rounded-[10px] border border-rose-200 bg-rose-50 p-3.5 text-[14px] text-rose-800">
+              <AlertCircle size={18} className="mt-px shrink-0" />
+              <p>{error}</p>
             </div>
-          </div>
+          )}
 
-          {/* Card Container */}
-          <div className="bg-white border border-slate-200 rounded-[3rem] p-10 shadow-2xl shadow-slate-200/40 relative">
-             <AnimatePresence mode="wait">
-               {error && (
-                 <motion.div 
-                   initial={{ opacity: 0, y: -10 }}
-                   animate={{ opacity: 1, y: 0 }}
-                   exit={{ opacity: 0, y: -10 }}
-                   className="mb-8 p-4 bg-rose-50 border border-rose-100 rounded-2xl flex items-center gap-3 text-rose-600"
-                 >
-                   <AlertCircle size={18} className="shrink-0" />
-                   <p className="text-[12px] font-bold leading-tight">{error}</p>
-                 </motion.div>
-               )}
-             </AnimatePresence>
+          <form onSubmit={handleLogin} className="mt-7 space-y-5">
+            <InputField
+              id="admin-email"
+              icon={Mail}
+              label="Email"
+              type="email"
+              autoComplete="username"
+              placeholder="name@company.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoFocus
+              required
+            />
+            <InputField
+              id="admin-password"
+              icon={Lock}
+              label="Password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              trailing={(
+                <button
+                  type="button"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPassword((current) => !current)}
+                  className="absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:text-slate-800"
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              )}
+            />
 
-             <form onSubmit={handleLogin} className="space-y-6">
-               <div className="space-y-5">
-                 <InputField 
-                   id="admin-email"
-                   icon={Mail} 
-                   type="email" 
-                   placeholder="Administrative ID" 
-                   value={email}
-                   onChange={(e) => setEmail(e.target.value)}
-                   autoFocus
-                   required
-                 />
-                 <div className="space-y-3">
-                   <InputField 
-                     id="admin-password"
-                     icon={Lock} 
-                     type="password" 
-                     placeholder="Security Token" 
-                     value={password}
-                     onChange={(e) => setPassword(e.target.value)}
-                     required
-                   />
-                   <div className="flex justify-end">
-                     <button 
-                       type="button" 
-                       onClick={() => setView('forgot')}
-                       className="text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-slate-900 transition-colors"
-                     >
-                       Forgotten Identity?
-                     </button>
-                   </div>
-                 </div>
-               </div>
-
-               <button
-                 type="submit"
-                 disabled={isLoading}
-                 className="group w-full py-5 bg-slate-900 text-white rounded-[1.5rem] text-[15px] font-black shadow-2xl shadow-slate-900/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-3"
-               >
-                 {isLoading ? (
-                   <Loader2 className="animate-spin" size={20} />
-                 ) : (
-                   <>
-                     Authenticate Access
-                     <ArrowRight size={20} className="transition-transform group-hover:translate-x-1" strokeWidth={2.5} />
-                   </>
-                 )}
-               </button>
-             </form>
-          </div>
-
-          <div className="mt-12 flex flex-col items-center gap-4">
-             <div className="flex items-center gap-2 px-4 py-2 bg-slate-100 rounded-full border border-slate-200/50">
-                <ShieldCheck size={14} className="text-slate-400" />
-                <span className="text-[10px] font-black uppercase tracking-[0.1em] text-slate-400">Encrypted Terminal v4.0</span>
-             </div>
-             <p className="text-center text-[11px] text-slate-300 font-bold max-w-[280px]">
-                Authorized personnel only. All access attempts are monitored and logged to security infrastructure.
-             </p>
-          </div>
-        </motion.div>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-indigo-600 text-[15px] font-semibold text-white transition-colors hover:bg-indigo-700 disabled:opacity-70"
+            >
+              {isLoading && <Loader2 className="animate-spin" size={18} />}
+              {isLoading ? 'Signing in' : 'Sign in'}
+            </button>
+          </form>
+        </div>
       </main>
 
-      <footer className="p-8 text-center relative z-10 border-t border-slate-100 bg-white/50 backdrop-blur-sm">
-        <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.4em]">&copy; 2026 {appName} Security Ops</p>
-      </footer>
+      <aside aria-hidden="true" className="relative m-3 hidden overflow-hidden rounded-[24px] bg-[#0C5A31] lg:block">
+        <div className="absolute -right-24 top-[22%] h-[560px] w-[560px] rounded-full bg-[#178A49]" />
+        <p className="relative max-w-[440px] p-12 text-[38px] font-bold leading-[1.15] tracking-[-0.03em] text-white">
+          Your whole fleet, in one place.
+        </p>
+        <img src={taxiImage} alt="" className="absolute bottom-[20%] right-[8%] w-[62%] max-w-[420px]" />
+      </aside>
     </div>
   );
 };

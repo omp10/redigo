@@ -130,7 +130,7 @@ const DriverAudit = () => {
             <ArrowLeft size={20} />
           </button>
           <div>
-            <h1 className="text-xl font-black tracking-tight text-gray-900 uppercase">AUDIT DRIVER APPLICATION</h1>
+            <h1 className="text-xl font-black tracking-tight text-gray-900">Audit driver application</h1>
             <div className="flex items-center gap-2 text-[11px] font-bold text-gray-400 mt-1 uppercase tracking-widest leading-none">
               <span>Fleet Control</span>
               <ChevronRight size={12} />

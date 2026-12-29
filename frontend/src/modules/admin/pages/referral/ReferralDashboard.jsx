@@ -88,7 +88,7 @@ const ReferralDashboard = () => {
       {/* HEADER */}
       <div className="flex items-end justify-between">
         <div>
-          <h1 className="text-6xl font-black tracking-tighter text-gray-950 mb-3 uppercase leading-none">Referral<span className="text-indigo-600">.</span></h1>
+          <h1 className="text-6xl font-black tracking-tighter text-gray-950 mb-3 leading-none">Referral<span className="text-indigo-600">.</span></h1>
           <div className="flex items-center gap-3 text-[12px] font-black text-gray-400">
             <span className="bg-gray-100 text-gray-950 px-3 py-1 rounded-full uppercase tracking-widest text-[10px]">Referral Dashboard</span>
             <ChevronRight size={14} />

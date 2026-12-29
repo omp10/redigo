@@ -1,8 +1,9 @@
 import { asyncHandler } from '../../../../utils/asyncHandler.js';
+import { getRentalOvertimeSettings } from '../../services/rentalOvertimeService.js';
 import { uploadDataUrlToCloudinary } from '../../../../utils/cloudinaryUpload.js';
 import { env } from '../../../../config/env.js';
 import { getReferralSettings, getReferralTranslationContent } from '../../admin/services/adminService.js';
-import { getPublicActivePaymentGateway } from '../../services/paymentGatewayService.js';
+import { getPublicActivePaymentGateway, getPublicUpiQr } from '../../services/paymentGatewayService.js';
 import { buildPaymentRequestContext, logPaymentDiagnostic } from '../../services/paymentDiagnostics.js';
 
 /**
@@ -53,6 +54,24 @@ export const getReferralSettingsContent = asyncHandler(async (req, res) => {
 
 export const getPaymentGatewayConfig = asyncHandler(async (_req, res) => {
     const data = await getPublicActivePaymentGateway();
+
+    return res.json({
+        success: true,
+        data,
+    });
+});
+
+export const getRentalOvertimeConfig = asyncHandler(async (_req, res) => {
+    const data = await getRentalOvertimeSettings();
+
+    return res.json({
+        success: true,
+        data,
+    });
+});
+
+export const getUpiQrConfig = asyncHandler(async (_req, res) => {
+    const data = await getPublicUpiQr();
 
     return res.json({
         success: true,

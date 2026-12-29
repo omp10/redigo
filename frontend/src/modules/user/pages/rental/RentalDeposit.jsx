@@ -1,40 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion as Motion } from 'framer-motion';
-import { ArrowLeft, ChevronRight, ShieldCheck, CreditCard, Wallet, Smartphone } from 'lucide-react';
+import { ArrowLeft, ChevronRight, ShieldCheck, Banknote, QrCode } from 'lucide-react';
 import { userService } from '../../services/userService';
-import { userAuthService } from '../../services/authService';
-import { useSettings } from '../../../../shared/context/SettingsContext';
-import { openExternalCheckout } from '../../../../shared/utils/externalNavigation';
-import {
-  clearPendingPhonePeRedirect,
-  rememberPendingPhonePeRedirect,
-  resolvePendingPhonePeTransaction,
-} from '../../../../shared/utils/phonePeResume';
+import { getRentalAdvance } from './rentalAdvance';
+import UpiQrPayment from './UpiQrPayment';
+import { useRentalOvertimeText } from './useRentalOvertime';
 
 const PAYMENT_METHODS = [
-  { id: 'upi', label: 'UPI', icon: Smartphone },
-  { id: 'card', label: 'Card', icon: CreditCard },
-  { id: 'wallet', label: 'Wallet', icon: Wallet },
+  { id: 'upi_qr', label: 'QR code', icon: QrCode },
+  { id: 'cash', label: 'Cash', icon: Banknote },
 ];
 
 const RENTAL_DEPOSIT_STATE_KEY = 'taxi:rental-deposit-pending';
-const PHONEPE_RENTAL_FLOW_KEY = 'user-rental-advance';
-
-const loadRazorpayScript = () =>
-  new Promise((resolve) => {
-    if (window.Razorpay) {
-      resolve(true);
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    script.async = true;
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
 
 const buildRentalBookingPayload = ({
   state,
@@ -85,7 +63,6 @@ const RentalDeposit = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const routePrefix = location.pathname.startsWith('/taxi/user') ? '/taxi/user' : '';
-  const { settings } = useSettings();
   const routeState = location.state && Object.keys(location.state).length > 0 ? location.state : null;
   const restoredState = useMemo(() => {
     if (routeState) return routeState;
@@ -98,7 +75,6 @@ const RentalDeposit = () => {
     }
   }, [routeState]);
   const state = routeState || restoredState;
-  const activePaymentGateway = settings.paymentGateway || null;
   const [vehicleSnapshot, setVehicleSnapshot] = useState(state.vehicle || null);
 
   useEffect(() => {
@@ -140,23 +116,27 @@ const RentalDeposit = () => {
   const { totalCost, selectedPackage, serviceLocation } = state;
   const vehicle = useMemo(() => vehicleSnapshot || {}, [vehicleSnapshot]);
   const advancePayment = vehicle.advancePayment || {};
-  const payableNow = useMemo(
-    () => (advancePayment.enabled ? Number(advancePayment.amount || 0) : 0),
-    [advancePayment.amount, advancePayment.enabled],
+  const advanceAmount = useMemo(
+    () => getRentalAdvance(vehicle, totalCost),
+    [totalCost, vehicle],
   );
-  const advancePaymentLabel = advancePayment.label || 'Advance booking payment';
-  const bookingReference = useMemo(
+  // Without an advance, QR code and cash both cover the full rent.
+  const hasAdvance = advanceAmount > 0;
+  const payableNow = hasAdvance ? advanceAmount : Number(totalCost || 0);
+  const advancePaymentLabel = hasAdvance ? advancePayment.label || 'Advance booking payment' : 'Full rent';
+  const [bookingReference] = useState(
     () => state.bookingReference || `RNT-${Date.now().toString(36).slice(-6).toUpperCase()}`,
-    [state.bookingReference],
   );
-  const [method, setMethod] = useState('upi');
+  const [method, setMethod] = useState('upi_qr');
+  const overtimeText = useRentalOvertimeText();
   const [paying, setPaying] = useState(false);
   const [paymentError, setPaymentError] = useState('');
-  const [walletBalance, setWalletBalance] = useState(0);
-  const [walletLoading, setWalletLoading] = useState(false);
-  const supportsRentalAdvance = activePaymentGateway?.supportsRentalAdvance === true;
-  const rentalAdvanceMode = activePaymentGateway?.rentalAdvanceMode || '';
-  const isPhonePeRentalFlow = method !== 'wallet' && rentalAdvanceMode === 'phonepe_redirect';
+  const [upiQr, setUpiQr] = useState(null);
+  const [upiReference, setUpiReference] = useState('');
+  const isQrFlow = method === 'upi_qr';
+  const isUpiQrReady = Boolean(upiQr?.enabled);
+  const dueNow = isQrFlow ? payableNow : 0;
+  const remainingAtPickup = Math.max(0, Number(totalCost || 0) - dueNow);
 
   const submitBookingRequest = React.useCallback(async ({
     paymentStatus,
@@ -197,119 +177,19 @@ const RentalDeposit = () => {
   useEffect(() => {
     let mounted = true;
 
-    const loadWallet = async () => {
-      setWalletLoading(true);
-      try {
-        const response = await userAuthService.getWallet();
-        const data = response?.data || response || {};
-        if (mounted) {
-          setWalletBalance(Number(data.balance || 0));
-        }
-      } catch {
-        if (mounted) {
-          setWalletBalance(0);
-        }
-      } finally {
-        if (mounted) {
-          setWalletLoading(false);
-        }
-      }
-    };
-
-    loadWallet();
+    userService
+      .getUpiQr()
+      .then((response) => {
+        if (mounted) setUpiQr(response?.data?.data || response?.data || response || { enabled: false });
+      })
+      .catch(() => {
+        if (mounted) setUpiQr({ enabled: false });
+      });
 
     return () => {
       mounted = false;
     };
   }, []);
-
-  useEffect(() => {
-    const merchantTransactionId = resolvePendingPhonePeTransaction(PHONEPE_RENTAL_FLOW_KEY);
-    if (!merchantTransactionId || rentalAdvanceMode !== 'phonepe_redirect') {
-      return;
-    }
-
-    let cancelled = false;
-
-    const clearPhonePeQuery = () => {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('phonepe_txn');
-      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
-    };
-
-    const syncPhonePeRentalAdvance = async () => {
-      setPaying(true);
-      setPaymentError('');
-
-      try {
-        const verifyResponse = await userService.verifyPhonePeRentalAdvancePayment(merchantTransactionId);
-        if (cancelled) return;
-
-        const payment = verifyResponse?.data || {};
-        if (payment.status === 'paid') {
-          clearPendingPhonePeRedirect(PHONEPE_RENTAL_FLOW_KEY);
-          const methodLabel = PAYMENT_METHODS.find((item) => item.id === method)?.label || activePaymentGateway?.label || 'Online';
-          const bookingRequest = await submitBookingRequest({
-            paymentStatus: 'paid',
-            paymentMethod: method,
-            paymentMethodLabel: methodLabel,
-            payment,
-            bookingReference: payment.bookingReference || bookingReference,
-          });
-
-          navigate(`${routePrefix}/rental/confirmed`, {
-            replace: true,
-            state: {
-              ...state,
-              vehicle,
-              deposit: payableNow,
-              paymentMethod: method,
-              paymentMethodLabel: methodLabel,
-              paymentStatus: 'paid',
-              payment,
-              bookingReference: bookingRequest.bookingReference || payment.bookingReference || bookingReference,
-              bookingRequest,
-            },
-          });
-          sessionStorage.removeItem(RENTAL_DEPOSIT_STATE_KEY);
-          return;
-        }
-
-        if (payment.status === 'pending') {
-          setPaymentError('PhonePe payment is still pending. Please refresh in a few seconds.');
-        } else {
-          clearPendingPhonePeRedirect(PHONEPE_RENTAL_FLOW_KEY);
-          setPaymentError(verifyResponse?.message || 'PhonePe payment was not completed.');
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setPaymentError(error?.message || 'Could not verify PhonePe payment.');
-        }
-      } finally {
-        if (!cancelled) {
-          setPaying(false);
-          clearPhonePeQuery();
-        }
-      }
-    };
-
-    syncPhonePeRentalAdvance();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    activePaymentGateway?.label,
-    bookingReference,
-    method,
-    navigate,
-    payableNow,
-    rentalAdvanceMode,
-    state,
-    submitBookingRequest,
-    vehicle,
-    routePrefix,
-  ]);
 
   if (!vehicleSnapshot) {
     navigate(`${routePrefix}/rental`);
@@ -322,11 +202,12 @@ const RentalDeposit = () => {
     setPaymentError('');
 
     if (payableNow <= 0) {
+      setPaying(true);
       try {
         const bookingRequest = await submitBookingRequest({
           paymentStatus: 'not_required',
-          paymentMethod: method,
-          paymentMethodLabel: PAYMENT_METHODS.find((item) => item.id === method)?.label || 'Online',
+          paymentMethod: '',
+          paymentMethodLabel: 'Pay at pickup',
           payment: {
             provider: 'manual',
             status: 'not_required',
@@ -336,197 +217,75 @@ const RentalDeposit = () => {
           bookingReference,
         });
 
-        navigate(`${routePrefix}/rental/confirmed`, {
-          state: {
-            ...state,
-            vehicle,
-            deposit: payableNow,
-            paymentMethod: method,
-            paymentStatus: 'not_required',
-            bookingReference: bookingRequest.bookingReference || '',
-            bookingRequest,
-          },
-        });
-      } catch (error) {
-        setPaymentError(error?.message || 'Unable to save rental booking');
-      }
-      return;
-    }
-
-    setPaying(true);
-
-    try {
-      if (method !== 'wallet') {
-        if (!activePaymentGateway) {
-          throw new Error('No payment gateway is enabled by admin right now.');
-        }
-
-        if (!supportsRentalAdvance || !['razorpay_checkout', 'phonepe_redirect'].includes(rentalAdvanceMode)) {
-          throw new Error(`${activePaymentGateway?.label || 'This payment gateway'} is enabled by admin, but rental advance payment is not available for it yet.`);
-        }
-      }
-
-      if (method === 'wallet') {
-        if (Number(walletBalance || 0) < payableNow) {
-          throw new Error('Not enough wallet balance for this advance payment');
-        }
-
-        const walletResponse = await userService.payRentalAdvanceWithWallet({
-          amount: payableNow,
-          bookingReference,
-          vehicleId: vehicle.id || vehicle._id,
-          vehicleName: vehicle.name,
-        });
-        const payment = walletResponse?.data || walletResponse || {};
-        const bookingRequest = await submitBookingRequest({
-          paymentStatus: 'paid',
-          paymentMethod: 'wallet',
-          paymentMethodLabel: 'Wallet',
-          payment,
-          bookingReference,
-        });
-        setWalletBalance(Number(payment.balance || 0));
+        sessionStorage.removeItem(RENTAL_DEPOSIT_STATE_KEY);
         navigate(`${routePrefix}/rental/confirmed`, {
           replace: true,
           state: {
             ...state,
             vehicle,
             deposit: payableNow,
-            paymentMethod: 'wallet',
-            paymentMethodLabel: 'Wallet',
-            paymentStatus: 'paid',
-            payment,
-            bookingReference: bookingRequest.bookingReference || bookingReference,
+            paymentMethod: '',
+            paymentStatus: 'not_required',
+            bookingReference: bookingRequest.bookingReference || '',
             bookingRequest,
           },
         });
-        sessionStorage.removeItem(RENTAL_DEPOSIT_STATE_KEY);
-        return;
-      }
-
-      if (rentalAdvanceMode === 'phonepe_redirect') {
-        const sessionResponse = await userService.createPhonePeRentalAdvanceOrder({
-          amount: payableNow,
-          bookingReference,
-          vehicleId: vehicle.id || vehicle._id,
-          vehicleName: vehicle.name,
-          pickup: state.pickup,
-          returnTime: state.returnTime,
-        });
-        const session = sessionResponse?.data || {};
-
-        if (!session.checkoutUrl) {
-          throw new Error('Unable to start PhonePe payment');
-        }
-
-        rememberPendingPhonePeRedirect(PHONEPE_RENTAL_FLOW_KEY, {
-          merchantTransactionId: session.merchantTransactionId,
-          bookingReference: session.bookingReference || bookingReference,
-          checkoutUrl: session.checkoutUrl,
-        });
-        const opened = await openExternalCheckout(session.checkoutUrl);
-        if (!opened) {
-          throw new Error('PhonePe checkout could not open outside the app WebView. Please update the app bridge or open this payment flow in your browser.');
-        }
+      } catch (error) {
+        setPaymentError(error?.message || 'Could not send your request. Please try again.');
         setPaying(false);
-        return;
       }
+      return;
+    }
 
-      const scriptLoaded = await loadRazorpayScript();
-      if (!scriptLoaded) {
-        throw new Error('Razorpay SDK failed to load');
-      }
+    if (isQrFlow && !isUpiQrReady) return;
 
-      const orderResponse = await userService.createRentalAdvanceOrder({
+    if (isQrFlow && !/^\d{12}$/.test(upiReference)) {
+      setPaymentError('Enter the 12-digit UPI transaction ID (UTR) from your UPI app.');
+      return;
+    }
+
+    setPaying(true);
+    try {
+      const paymentMethodLabel = PAYMENT_METHODS.find((item) => item.id === method)?.label || '';
+      const payment = {
+        provider: method,
+        status: 'pending',
         amount: payableNow,
-        vehicleId: vehicle.id || vehicle._id,
-        vehicleName: vehicle.name,
-        pickup: state.pickup,
-        returnTime: state.returnTime,
-      });
-      const order = orderResponse?.data || orderResponse || {};
-
-      if (!order.keyId || !order.orderId) {
-        throw new Error('Unable to start rental payment');
-      }
-
-      let userInfo = {};
-      try {
-        userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
-      } catch {
-        userInfo = {};
-      }
-
-      const methodLabel = PAYMENT_METHODS.find((item) => item.id === method)?.label || 'Online';
-      const rzp = new window.Razorpay({
-        key: order.keyId,
-        amount: order.amount,
-        currency: order.currency || 'INR',
-        name: vehicle.name || 'Rental Booking',
-        description: `${advancePaymentLabel} - ${methodLabel}`,
-        order_id: order.orderId,
-        prefill: {
-          name: userInfo?.name || '',
-          email: userInfo?.email || '',
-          contact: userInfo?.phone || '',
-        },
-        modal: {
-          ondismiss: () => {
-            setPaying(false);
-          },
-        },
-        theme: {
-          color: '#0F172A',
-        },
-        handler: async (response) => {
-          try {
-            const verifyResponse = await userService.verifyRentalAdvancePayment(response);
-            const payment = verifyResponse?.data || verifyResponse || {};
-            const bookingRequest = await submitBookingRequest({
-              paymentStatus: 'paid',
-              paymentMethod: method,
-              paymentMethodLabel: methodLabel,
-              payment,
-              bookingReference: order.bookingReference || '',
-            });
-            navigate(`${routePrefix}/rental/confirmed`, {
-              replace: true,
-              state: {
-                ...state,
-                vehicle,
-                deposit: payableNow,
-                paymentMethod: method,
-                paymentMethodLabel: methodLabel,
-                paymentStatus: 'paid',
-                payment,
-                bookingReference: bookingRequest.bookingReference || order.bookingReference || bookingReference,
-                bookingRequest,
-              },
-            });
-            sessionStorage.removeItem(RENTAL_DEPOSIT_STATE_KEY);
-          } catch (verifyError) {
-            setPaymentError(verifyError?.message || 'Payment completed but the rental booking could not be saved');
-            setPaying(false);
-          }
-        },
+        currency: 'INR',
+        paymentId: isQrFlow ? upiReference : '',
+      };
+      const bookingRequest = await submitBookingRequest({
+        paymentStatus: 'pending',
+        paymentMethod: method,
+        paymentMethodLabel,
+        payment,
+        bookingReference,
       });
 
-      rzp.on('payment.failed', (event) => {
-        const message = event?.error?.description || event?.error?.reason || 'Payment failed';
-        setPaymentError(message);
-        setPaying(false);
+      sessionStorage.removeItem(RENTAL_DEPOSIT_STATE_KEY);
+      navigate(`${routePrefix}/rental/confirmed`, {
+        replace: true,
+        state: {
+          ...state,
+          vehicle,
+          deposit: payableNow,
+          paymentMethod: method,
+          paymentMethodLabel,
+          paymentStatus: 'pending',
+          payment,
+          bookingReference: bookingRequest.bookingReference || bookingReference,
+          bookingRequest,
+        },
       });
-
-      rzp.open();
     } catch (error) {
-      setPaymentError(error?.message || 'Unable to continue with payment');
+      setPaymentError(error?.message || 'Could not send your request. Please try again.');
       setPaying(false);
     }
   };
 
   return (
     <div className="min-h-screen bg-[linear-gradient(180deg,#F8FAFC_0%,#F3F4F6_38%,#EEF2F7_100%)] max-w-lg mx-auto font-sans pb-28 relative overflow-hidden">
-      <div className="absolute -top-16 right-[-40px] h-44 w-44 rounded-full bg-orange-100/60 blur-3xl pointer-events-none" />
+      <div className="absolute -top-16 right-[-40px] h-44 w-44 rounded-full bg-emerald-100/60 blur-3xl pointer-events-none" />
 
       <Motion.header
         initial={{ opacity: 0, y: -10 }}
@@ -536,7 +295,7 @@ const RentalDeposit = () => {
       >
         <div className="bg-white/85 backdrop-blur-2xl px-5 pt-12 pb-5 border-b border-white/40 shadow-[0_8px_32px_rgba(15,23,42,0.06)] relative overflow-hidden">
           {/* Subtle accent gradients */}
-          <div className="absolute top-0 right-0 h-32 w-32 rounded-full bg-orange-400/5 blur-[40px] pointer-events-none" />
+          <div className="absolute top-0 right-0 h-32 w-32 rounded-full bg-emerald-400/5 blur-[40px] pointer-events-none" />
           <div className="absolute top-0 left-0 h-24 w-24 rounded-full bg-blue-400/5 blur-[40px] pointer-events-none" />
 
           <div className="relative flex items-center justify-between gap-4">
@@ -545,14 +304,14 @@ const RentalDeposit = () => {
                 whileHover={{ x: -2 }}
                 whileTap={{ scale: 0.92 }}
                 onClick={() => navigate(-1)}
-                className="w-10 h-10 rounded-2xl bg-slate-900 flex items-center justify-center shadow-[0_4px_12px_rgba(15,23,42,0.15)] shrink-0 group transition-all"
+                className="w-10 h-10 rounded-2xl bg-[#168044] flex items-center justify-center shadow-[0_4px_12px_rgba(15,23,42,0.15)] shrink-0 group transition-all"
               >
                 <ArrowLeft size={20} className="text-white group-hover:opacity-80 transition-opacity" strokeWidth={2.5} />
               </Motion.button>
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500/60 leading-none mb-1.5">Step 5 of 5 · Checkout</p>
+                <p className="text-[13px] font-semibold text-slate-600 leading-none mb-1.5">Step 5 of 5 · Checkout</p>
                 <h1 className="text-[22px] font-[900] tracking-tight text-slate-950 leading-none truncate max-w-[200px]">
-                  Advance Payment
+                  {hasAdvance ? 'Advance payment' : payableNow > 0 ? 'Payment' : 'Send request'}
                 </h1>
               </div>
             </div>
@@ -567,7 +326,7 @@ const RentalDeposit = () => {
           transition={{ delay: 0.05 }}
           className="rounded-[20px] border border-white/80 bg-white/90 shadow-[0_4px_14px_rgba(15,23,42,0.05)] px-5 py-4 space-y-3"
         >
-          <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500/80">
+          <p className="text-[13px] font-semibold text-slate-600">
             Booking Summary
           </p>
           <div className="flex items-center gap-3">
@@ -587,20 +346,20 @@ const RentalDeposit = () => {
           <div className="border-t border-slate-50 pt-3 space-y-1.5">
             <div className="flex justify-between text-[12px] font-bold text-slate-500">
               <span>Rental cost</span>
-              <span>Rs.{totalCost}</span>
+              <span>₹{totalCost}</span>
             </div>
-            <div className="flex justify-between text-[12px] font-bold text-slate-500">
-              <span>
-                {advancePaymentLabel}
-              </span>
-              <span>Rs.{payableNow}</span>
-            </div>
+            {hasAdvance ? (
+              <div className="flex justify-between text-[12px] font-bold text-slate-500">
+                <span>{advancePaymentLabel}</span>
+                <span>₹{payableNow}</span>
+              </div>
+            ) : null}
             <div className="flex justify-between text-[14px] font-bold text-slate-950 pt-1 border-t border-slate-50">
               <span>Total now</span>
-              <span>Rs.{payableNow}</span>
+              <span>₹{dueNow}</span>
             </div>
             <p className="text-[10px] font-bold text-slate-400">
-              Rental cost Rs.{totalCost} is paid at pickup.
+              {remainingAtPickup > 0 ? `₹${remainingAtPickup} is paid at pickup.` : 'No rent is left to pay at pickup.'}
             </p>
           </div>
         </Motion.div>
@@ -615,33 +374,47 @@ const RentalDeposit = () => {
             <ShieldCheck size={15} className="text-emerald-500" strokeWidth={2} />
           </div>
           <p className="text-[12px] font-bold text-slate-500 leading-relaxed">
-            You are paying Rs.{payableNow} right now as the booking advance. The remaining rental cost is paid at pickup.
+            Your request goes to the admin for approval.
+            {dueNow > 0
+              ? ` You pay ${hasAdvance ? 'an advance of ' : ''}₹${dueNow} now${remainingAtPickup > 0 ? ' and the rest at pickup' : ''}.`
+              : payableNow > 0
+                ? ' You pay nothing now. Pay in cash at pickup.'
+                : ' You pay nothing now. The rent is paid at pickup.'}
+            {' Your rental time starts when the admin approves.'}
+            {overtimeText ? ` After it ends, ${overtimeText} is added.` : ''}
           </p>
         </Motion.div>
 
+        {payableNow <= 0 && paymentError ? (
+          <div role="alert" className="rounded-[14px] border border-rose-100 bg-rose-50 px-4 py-3 text-[13px] font-semibold text-rose-600">
+            {paymentError}
+          </div>
+        ) : null}
+
+        {payableNow > 0 ? (
         <Motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.15 }}
           className="rounded-[20px] border border-white/80 bg-white/90 shadow-[0_4px_14px_rgba(15,23,42,0.05)] px-5 py-4 space-y-3"
         >
-          <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500/80">
+          <p className="text-[13px] font-semibold text-slate-600">
             Payment Method
           </p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {PAYMENT_METHODS.map(({ id, label, icon }) => (
               <button
                 key={id}
-                onClick={() => setMethod(id)}
+                onClick={() => { setMethod(id); setPaymentError(''); }}
                 className={`flex flex-col items-center gap-1.5 py-3 rounded-[14px] border transition-all ${
                   method === id
-                    ? 'border-orange-200 bg-orange-50 shadow-[0_4px_12px_rgba(249,115,22,0.12)]'
+                    ? 'border-[#168044] bg-[#EEF7F1]'
                     : 'border-slate-100 bg-slate-50'
                 }`}
               >
                 {React.createElement(icon, {
                   size: 18,
-                  className: method === id ? 'text-orange-500' : 'text-slate-400',
+                  className: method === id ? 'text-[#168044]' : 'text-slate-400',
                   strokeWidth: 2,
                 })}
                 <span className={`text-[11px] font-bold ${method === id ? 'text-slate-900' : 'text-slate-400'}`}>
@@ -650,39 +423,52 @@ const RentalDeposit = () => {
               </button>
             ))}
           </div>
-          {method === 'wallet' ? (
-            <div className="rounded-[14px] border border-emerald-100 bg-emerald-50 px-3 py-2 text-[11px] font-bold text-emerald-700">
-              {walletLoading
-                ? 'Loading wallet balance...'
-                : `Wallet balance: Rs.${Number(walletBalance || 0).toFixed(2)}`}
-            </div>
+          {isQrFlow && upiQr && !isUpiQrReady ? (
+            <p className="rounded-[14px] bg-amber-50 px-3.5 py-3 text-[13px] leading-relaxed text-amber-900">
+              QR code payment is not available right now. Please choose Cash.
+            </p>
           ) : null}
-          {isPhonePeRentalFlow ? (
-            <div className="rounded-[14px] border border-violet-100 bg-violet-50 px-3 py-2 text-[11px] font-bold text-violet-700">
-              {activePaymentGateway?.label || 'PhonePe'} checkout will be used for this advance payment.
-            </div>
+          {isQrFlow && isUpiQrReady ? (
+            <UpiQrPayment
+              qr={upiQr}
+              amount={payableNow}
+              reference={upiReference}
+              onReferenceChange={(value) => {
+                setUpiReference(value);
+                setPaymentError('');
+              }}
+            />
+          ) : null}
+          {!isQrFlow ? (
+            <p className="rounded-[14px] bg-[#EEF7F1] px-3.5 py-3 text-[14px] leading-relaxed text-[#0C5A31]">
+              Pay ₹{Number(totalCost || 0).toLocaleString('en-IN')} in cash
+              {serviceLocation?.name ? ` at ${serviceLocation.name}` : ''} when you collect the vehicle.
+            </p>
           ) : null}
           {paymentError ? (
-            <div className="rounded-[14px] border border-rose-100 bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-500">
+            <div role="alert" className="rounded-[14px] border border-rose-100 bg-rose-50 px-3 py-2 text-[13px] font-semibold text-rose-600">
               {paymentError}
             </div>
           ) : null}
         </Motion.div>
+        ) : null}
       </div>
 
       <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg px-5 pb-6 pt-3 bg-gradient-to-t from-[#EEF2F7] via-[#F3F4F6]/95 to-transparent pointer-events-none z-30">
         <Motion.button
           whileTap={{ scale: 0.98 }}
           onClick={handlePay}
-          disabled={paying || (method === 'wallet' && !walletLoading && Number(walletBalance || 0) < payableNow)}
-          className="pointer-events-auto w-full bg-slate-950 py-4 rounded-[18px] text-[15px] font-bold text-white shadow-[0_8px_24px_rgba(15,23,42,0.18)] flex items-center justify-center gap-2"
+          disabled={paying || (payableNow > 0 && isQrFlow && !isUpiQrReady)}
+          className="pointer-events-auto w-full bg-[#168044] py-4 rounded-[18px] text-[15px] font-bold text-white shadow-[0_8px_24px_rgba(15,23,42,0.18)] flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {paying ? (
             <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+          ) : payableNow <= 0 ? (
+            'Send for approval'
+          ) : isQrFlow ? (
+            'I have paid, send request'
           ) : (
-            <>
-              {method === 'wallet' ? <Wallet size={16} strokeWidth={2} /> : <CreditCard size={16} strokeWidth={2} />} {isPhonePeRentalFlow ? 'Continue to PhonePe' : 'Confirm & Pay'} Rs.{payableNow}
-            </>
+            'Send request, pay cash later'
           )}
         </Motion.button>
       </div>

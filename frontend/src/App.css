@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* This file loads after index.css, and importing Tailwind again resets its
+   font variables to the browser default. Keep the brand font here too. */
+@theme {
+    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-display: 'Plus Jakarta Sans', sans-serif;
+}
+
 @keyframes spin-slow {
     from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }

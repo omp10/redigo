@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { toHistorySafeState } from '../../../../shared/utils/historyState';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -73,7 +73,7 @@ const infoBanner = {
   Daily: 'Full-day rentals for flexible travel and extended usage.',
 };
 
-const durationSuffix = { Hourly: '/hr', 'Half-Day': '/6hr', Daily: '/day' };
+
 
 const gradientPairs = [
   ['#F0FDF4', '#FFFFFF'],
@@ -182,6 +182,11 @@ const normalizeRentalVehicle = (item = {}, index = 0) => {
     fuel: isBike ? 'Self-drive · License required' : 'Self-drive · Clean and sanitized',
     prices,
     kmLimit,
+    packageHours: {
+      Hourly: hourly?.durationHours,
+      'Half-Day': halfDay?.durationHours,
+      Daily: daily?.durationHours,
+    },
     features: Array.from(featureSet).slice(0, 4),
     gradientFrom,
     gradientTo,
@@ -196,13 +201,40 @@ const normalizeRentalVehicle = (item = {}, index = 0) => {
     vehicleCategory: item.vehicleCategory || 'Vehicle',
     advancePayment: {
       enabled: Boolean(item.advancePayment?.enabled),
-      paymentMode: 'fixed',
+      paymentMode: item.advancePayment?.paymentMode || 'percentage',
       amount: Number(item.advancePayment?.amount || 0),
       label: item.advancePayment?.label || 'Advance booking payment',
       notes: item.advancePayment?.notes || '',
     },
     serviceStoreIds: Array.isArray(item.serviceStoreIds) ? item.serviceStoreIds.map(String) : [],
   };
+};
+
+// Cheapest active package, used for the "From" price on the location screen.
+const getStartingPackage = (vehicle) =>
+  (vehicle.rawPricing || [])
+    .filter((item) => item.active !== false && Number(item.price) > 0)
+    .reduce((best, item) => (!best || Number(item.price) < Number(best.price) ? item : best), null);
+
+const formatPrice = (value) => `₹${Number(value || 0).toLocaleString('en-IN')}`;
+
+const formatPackageDuration = (hours) => {
+  const value = Number(hours || 0);
+  if (value <= 0) return '';
+  if (value % 24 === 0) return value === 24 ? 'day' : `${value / 24} days`;
+  return value === 1 ? 'hour' : `${value} hours`;
+};
+
+const VehicleThumb = ({ vehicle, className = '' }) => {
+  const [failed, setFailed] = useState(false);
+  if (!vehicle.image || failed) {
+    return (
+      <div className={`flex items-center justify-center bg-[#EEF7F1] text-[#168044] ${className}`}>
+        <Car size={24} />
+      </div>
+    );
+  }
+  return <img src={vehicle.image} alt={vehicle.name} onError={() => setFailed(true)} className={`object-cover ${className}`} />;
 };
 
 const RentalSkeleton = () => (
@@ -259,6 +291,7 @@ const BikeRentalHome = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedType, setSelectedType] = useState('bike'); // 'bike' | 'car'
   const [selectedCategory, setSelectedCategory] = useState(null);
+  const typeChosenByUser = useRef(false);
   const navigate = useNavigate();
   const location = useLocation();
   const routePrefix = location.pathname.startsWith('/taxi/user') ? '/taxi/user' : '';
@@ -285,11 +318,11 @@ const BikeRentalHome = () => {
     setCurrentPage(1);
   }, [selectedCategory]);
 
-  const openVehicleDetail = (vehicle) => {
+  const openVehicleDetail = (vehicle, center = selectedStore) => {
     const payload = {
       vehicle: toSerializableValue(vehicle, null),
       duration: selectedDuration,
-      selectedCenter: selectedStore ? toSerializableValue(selectedStore, null) : null,
+      selectedCenter: center ? toSerializableValue(center, null) : null,
     };
 
     try {
@@ -308,11 +341,10 @@ const BikeRentalHome = () => {
       setLoading(true);
       setErrorMessage('');
       try {
-        const [vehiclesRes, storesRes, locationsRes, coords] = await Promise.all([
+        const [vehiclesRes, storesRes, locationsRes] = await Promise.all([
           userService.getRentalVehicles(),
           userService.getServiceStores(),
           userService.getServiceLocations(),
-          getCurrentCoordinates(),
         ]);
 
         const rawVehicles = vehiclesRes?.data?.results || vehiclesRes?.results || [];
@@ -320,8 +352,6 @@ const BikeRentalHome = () => {
         const rawLocations = locationsRes?.data?.results || locationsRes?.results || [];
 
         if (!mounted) return;
-
-        setUserCoordinates(coords);
 
         const locationMap = new Map(
           rawLocations
@@ -333,12 +363,9 @@ const BikeRentalHome = () => {
         const processedStores = rawStores
           .filter((store) => store.active !== false && store.status === 'active')
           .map((store) => {
-            const distance = calculateDistanceKm(coords, {
-              latitude: store.latitude,
-              longitude: store.longitude,
-            });
-            const locationId = store.service_location_id || store.zone_id?.service_location_id;
-            const cityName = locationMap.get(String(locationId)) || '';
+            const serviceLocation = store.service_location_id || store.zone_id?.service_location_id;
+            const locationId = serviceLocation?._id || serviceLocation;
+            const cityName = serviceLocation?.name || locationMap.get(String(locationId)) || '';
 
             return {
               id: String(store._id || store.id),
@@ -347,17 +374,7 @@ const BikeRentalHome = () => {
               latitude: Number(store.latitude ?? null),
               longitude: Number(store.longitude ?? null),
               cityName,
-              distanceKm: distance,
-              distanceLabel: formatDistance(distance),
             };
-          })
-          .sort((a, b) => {
-            if (Number.isFinite(a.distanceKm) && Number.isFinite(b.distanceKm)) {
-              return a.distanceKm - b.distanceKm;
-            }
-            if (Number.isFinite(a.distanceKm)) return -1;
-            if (Number.isFinite(b.distanceKm)) return 1;
-            return a.name.localeCompare(b.name);
           });
 
         setStores(processedStores);
@@ -369,11 +386,21 @@ const BikeRentalHome = () => {
 
         setVehicles(normalizedVehicles);
 
+        // Open on a tab that has vehicles instead of always starting on bikes.
+        const openingVehicles = selectedStore
+          ? normalizedVehicles.filter(
+              (v) => v.serviceStoreIds.length === 0 || v.serviceStoreIds.includes(selectedStore.id),
+            )
+          : normalizedVehicles;
+        if (!typeChosenByUser.current && openingVehicles.length > 0 && !openingVehicles.some(isVehicleBike)) {
+          setSelectedType('car');
+        }
+
         // Sync selectedStore if details changed
         if (selectedStore) {
           const updatedStore = processedStores.find(s => s.id === selectedStore.id);
           if (updatedStore) {
-            setSelectedStore(updatedStore);
+            setSelectedStore({ ...selectedStore, ...updatedStore });
           }
         }
       } catch (error) {
@@ -386,6 +413,10 @@ const BikeRentalHome = () => {
     };
 
     loadData();
+    // Distance is a bonus: never hold the list back while waiting for location access.
+    getCurrentCoordinates().then((coords) => {
+      if (mounted) setUserCoordinates(coords);
+    });
     return () => {
       mounted = false;
     };
@@ -398,19 +429,52 @@ const BikeRentalHome = () => {
     );
   }, [vehicles, selectedStore]);
 
-  const filteredStores = useMemo(() => {
-    if (selectedStore) return [];
-    
-    return stores.filter((store) => {
-      return vehicles.some((vehicle) => {
-        const matchesType = selectedType === 'bike' ? isVehicleBike(vehicle) : !isVehicleBike(vehicle);
-        if (!matchesType) return false;
-        return vehicle.serviceStoreIds.length === 0 || vehicle.serviceStoreIds.includes(store.id);
-      });
-    });
-  }, [stores, vehicles, selectedType, selectedStore]);
+  const vehiclesOfType = useMemo(
+    () => vehicles.filter((v) => (selectedType === 'bike' ? isVehicleBike(v) : !isVehicleBike(v))),
+    [vehicles, selectedType],
+  );
 
-  const handleSelectStore = (store) => {
+  const typeCounts = useMemo(() => {
+    const bike = vehiclesForSelectedStore.filter(isVehicleBike).length;
+    return { bike, car: vehiclesForSelectedStore.length - bike };
+  }, [vehiclesForSelectedStore]);
+
+  // Centers that can hand over at least one vehicle of the chosen type, nearest first.
+  const filteredStores = useMemo(
+    () =>
+      stores
+        .map((store) => {
+          const fleet = vehiclesOfType.filter(
+            (v) => v.serviceStoreIds.length === 0 || v.serviceStoreIds.includes(store.id),
+          );
+          const startingPrice = fleet.reduce((lowest, v) => {
+            const price = Number(getStartingPackage(v)?.price || 0);
+            return price > 0 && (lowest === 0 || price < lowest) ? price : lowest;
+          }, 0);
+          const distanceKm = calculateDistanceKm(userCoordinates, store);
+          return { ...store, fleet, startingPrice, distanceKm, distanceLabel: formatDistance(distanceKm) };
+        })
+        .filter((store) => store.fleet.length > 0)
+        .sort((a, b) => {
+          const aHas = Number.isFinite(a.distanceKm);
+          const bHas = Number.isFinite(b.distanceKm);
+          if (aHas && bHas) return a.distanceKm - b.distanceKm;
+          if (aHas !== bHas) return aHas ? -1 : 1;
+          return a.name.localeCompare(b.name);
+        }),
+    [stores, vehiclesOfType, userCoordinates],
+  );
+
+  const chooseType = (type) => {
+    typeChosenByUser.current = true;
+    setSelectedType(type);
+    setSelectedCategory(null);
+    setCurrentPage(1);
+  };
+
+  const handleSelectStore = (nextStore) => {
+    // The fleet carries large inline images, so keep it out of session storage.
+    const store = nextStore ? { ...nextStore, fleet: undefined } : null;
     setSelectedStore(store);
     setSearchQuery('');
     setCurrentPage(1);
@@ -574,15 +638,15 @@ const BikeRentalHome = () => {
                 <ArrowLeft size={20} className="text-white group-hover:opacity-80 transition-opacity" strokeWidth={2.5} />
               </motion.button>
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500/60 leading-none mb-1.5">Self-drive rentals</p>
-                <h1 className="text-[24px] font-[900] tracking-tight text-emerald-950 leading-none">
-                  {selectedStore ? 'Choose Ride' : 'Choose Location'}
+                <p className="text-[12px] font-medium text-slate-500 leading-none mb-1.5">Self-drive rentals</p>
+                <h1 className="text-[22px] font-bold tracking-tight text-emerald-950 leading-none">
+                  {selectedStore ? 'Choose a vehicle' : 'Choose a center'}
                 </h1>
               </div>
             </div>
             <div className="flex flex-col items-end">
-              <span className="px-3 py-1 rounded-full bg-emerald-600 text-[10px] font-bold text-white shadow-sm uppercase tracking-wider">
-                {selectedStore ? availableCountLabel : `${stores.length} Center${stores.length === 1 ? '' : 's'}`}
+              <span className={`px-3 py-1 rounded-full bg-[#E3F3E9] text-[12px] font-semibold text-[#0F6A37] whitespace-nowrap ${loading ? 'invisible' : ''}`}>
+                {selectedStore ? availableCountLabel : `${filteredStores.length} center${filteredStores.length === 1 ? '' : 's'}`}
               </span>
             </div>
           </div>
@@ -626,12 +690,9 @@ const BikeRentalHome = () => {
                 return (
                   <button
                     key={tab.id}
-                    onClick={() => {
-                      setSelectedType(tab.id);
-                      setSelectedCategory(null);
-                      setCurrentPage(1);
-                    }}
-                    className="relative flex-1 py-3 rounded-[14px] text-[11px] font-[800] uppercase tracking-wider transition-all duration-300 outline-none flex items-center justify-center gap-2"
+                    onClick={() => chooseType(tab.id)}
+                    aria-pressed={isActive}
+                    className="relative flex-1 py-3 rounded-[14px] text-[13px] transition-all duration-300 outline-none flex items-center justify-center gap-2"
                   >
                     {isActive && (
                       <motion.div
@@ -641,8 +702,8 @@ const BikeRentalHome = () => {
                       />
                     )}
                     <Icon size={14} className={`relative z-10 transition-colors duration-300 ${isActive ? 'text-emerald-700' : 'text-slate-400'}`} />
-                    <span className={`relative z-10 transition-colors duration-300 ${isActive ? 'text-emerald-950 font-black' : 'text-slate-400 font-bold'}`}>
-                      {tab.label}
+                    <span className={`relative z-10 transition-colors duration-300 ${isActive ? 'text-emerald-950 font-bold' : 'text-slate-500 font-semibold'}`}>
+                      {tab.label}{loading ? '' : ` (${typeCounts[tab.id]})`}
                     </span>
                   </button>
                 );
@@ -776,8 +837,8 @@ const BikeRentalHome = () => {
 
         <div className="relative pt-2">
           <div className="flex items-center justify-between mb-1">
-            <p className="text-[10px] font-[800] uppercase tracking-[0.2em] text-slate-400">
-              {selectedStore ? 'Available Near You' : 'Available Locations'}
+            <p className="text-[12px] font-medium text-slate-500">
+              {selectedStore ? 'Available at this center' : 'Pick up your vehicle from'}
             </p>
             {searchQuery && (
               <motion.span
@@ -789,8 +850,8 @@ const BikeRentalHome = () => {
               </motion.span>
             )}
           </div>
-          <h2 className="text-[20px] font-[900] tracking-tight text-emerald-950">
-            {selectedStore ? 'Explore Fleet' : 'Explore Service Centers'}
+          <h2 className="text-[20px] font-bold tracking-tight text-emerald-950">
+            {selectedStore ? 'Vehicles' : 'Service centers'}
           </h2>
         </div>
       </div>
@@ -820,64 +881,130 @@ const BikeRentalHome = () => {
           ) : !selectedStore ? (
             filteredStores.length === 0 ? (
               <motion.div
-                key="empty-stores"
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="rounded-[24px] border border-white/80 bg-white/90 p-6 text-center shadow-[0_8px_24px_rgba(15,23,42,0.06)]"
+                key={`empty-stores-${selectedType}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="rounded-[20px] border border-slate-200/70 bg-white p-6 text-center"
               >
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[16px] bg-slate-100 text-slate-400">
-                  <MapPin size={22} />
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[16px] bg-[#EEF7F1] text-[#168044]">
+                  {selectedType === 'bike' ? <Bike size={22} /> : <Car size={22} />}
                 </div>
-                <p className="mt-4 text-[15px] font-black text-emerald-950">No service centers found</p>
-                <p className="mt-1 text-[12px] font-bold text-slate-400">Try another hub or city name.</p>
+                <p className="mt-4 text-[16px] font-bold text-slate-900">
+                  {selectedType === 'bike' ? 'No bikes available right now' : 'No cars available right now'}
+                </p>
+                {typeCounts[selectedType === 'bike' ? 'car' : 'bike'] > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => chooseType(selectedType === 'bike' ? 'car' : 'bike')}
+                    className="mt-4 rounded-[12px] bg-[#168044] px-5 py-3 text-[14px] font-semibold text-white transition-colors hover:bg-[#0F6A37]"
+                  >
+                    {selectedType === 'bike' ? `See cars (${typeCounts.car})` : `See bikes (${typeCounts.bike})`}
+                  </button>
+                ) : (
+                  <p className="mt-1 text-[13px] text-slate-500">Please check again later.</p>
+                )}
               </motion.div>
             ) : (
-              filteredStores.map((store, idx) => (
-                <motion.div
-                  key={store.id}
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.38, delay: idx * 0.05, ease: 'easeOut' }}
-                  onClick={() => handleSelectStore(store)}
-                  className="rounded-[24px] border border-white/80 bg-white/90 shadow-[0_8px_24px_rgba(15,23,42,0.06)] overflow-hidden cursor-pointer hover:border-emerald-300 transition-all p-4.5 flex items-center justify-between gap-4"
-                >
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-100 bg-emerald-50 text-emerald-700">
-                        {store.cityName || "Hub"}
-                      </span>
-                      {store.distanceLabel && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border border-slate-100 bg-slate-50 text-slate-500">
-                          {store.distanceLabel}
-                        </span>
-                      )}
-                    </div>
-                    <h3 className="text-[16px] font-extrabold text-emerald-950 leading-tight mt-2">{store.name}</h3>
-                    <div className="flex items-start gap-1.5 mt-2">
-                      <MapPin size={13} className="text-slate-400 shrink-0 mt-0.5" />
-                      <p className="text-[12px] font-semibold text-slate-500 leading-normal line-clamp-2">{store.address}</p>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center gap-2 shrink-0">
-                    <motion.button
-                      whileTap={{ scale: 0.9 }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        window.open(`https://www.google.com/maps/dir/?api=1&destination=${store.latitude},${store.longitude}`, '_blank');
-                      }}
-                      title="Navigate to store"
-                      className="w-10 h-10 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-100 flex items-center justify-center text-emerald-700 transition-all"
+              <motion.div
+                key={`stores-${selectedType}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+              >
+                <div className="space-y-3">
+                  {filteredStores.map((store) => (
+                    <div
+                      key={store.id}
+                      className="relative rounded-[20px] border border-slate-200/70 bg-white p-4 transition-colors hover:border-[#168044]/50"
                     >
-                      <Navigation size={18} strokeWidth={2.5} />
-                    </motion.button>
-                    <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-400">
-                      <ChevronRight size={18} strokeWidth={3} />
+                      <div className="flex items-start gap-3">
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-[16px] font-bold leading-tight text-slate-900">
+                            <button
+                              type="button"
+                              onClick={() => handleSelectStore(store)}
+                              className="text-left capitalize after:absolute after:inset-0 after:rounded-[20px]"
+                            >
+                              {store.name}
+                            </button>
+                          </h3>
+                          <p className="mt-1.5 flex items-start gap-1.5 text-[13px] leading-snug text-slate-500">
+                            <MapPin size={14} className="mt-0.5 shrink-0 text-[#168044]" />
+                            <span className="line-clamp-2">
+                              {store.address || store.cityName || 'Address not added'}
+                              {store.distanceLabel ? ` · ${store.distanceLabel}` : ''}
+                            </span>
+                          </p>
+                        </div>
+                        {store.latitude && store.longitude ? (
+                          <a
+                            href={`https://www.google.com/maps/dir/?api=1&destination=${store.latitude},${store.longitude}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label={`Directions to ${store.name}`}
+                            className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#EEF7F1] text-[#168044] transition-colors hover:bg-[#DDF0E4]"
+                          >
+                            <Navigation size={18} />
+                          </a>
+                        ) : null}
+                      </div>
+                      <div className="mt-3 flex items-center gap-3 border-t border-slate-100 pt-3">
+                        <div className="flex -space-x-2">
+                          {store.fleet.slice(0, 3).map((v) => (
+                            <VehicleThumb key={v.id} vehicle={v} className="h-9 w-9 rounded-full border-2 border-white" />
+                          ))}
+                        </div>
+                        <p className="min-w-0 flex-1 text-[13px] text-slate-600">
+                          {store.fleet.length} {selectedType === 'bike' ? 'bike' : 'car'}{store.fleet.length === 1 ? '' : 's'}
+                          {store.startingPrice > 0 ? (
+                            <> from <span className="font-bold text-slate-900">{formatPrice(store.startingPrice)}</span></>
+                          ) : null}
+                        </p>
+                        <ChevronRight size={18} className="shrink-0 text-slate-400" />
+                      </div>
                     </div>
-                  </div>
-                </motion.div>
-              ))
+                  ))}
+                </div>
+
+                <h2 className="mt-7 text-[20px] font-bold tracking-tight text-emerald-950">
+                  {selectedType === 'bike' ? 'Available bikes' : 'Available cars'}
+                </h2>
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  {vehiclesOfType.map((v) => {
+                    const center = filteredStores.find((store) => store.fleet.some((item) => item.id === v.id));
+                    if (!center) return null;
+                    const starting = getStartingPackage(v);
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => {
+                          handleSelectStore(center);
+                          openVehicleDetail(v, { ...center, fleet: undefined });
+                        }}
+                        className="flex flex-col overflow-hidden rounded-[20px] border border-slate-200/70 bg-white text-left transition-colors hover:border-[#168044]/50"
+                      >
+                        <VehicleThumb vehicle={v} className="h-28 w-full" />
+                        <span className="flex flex-1 flex-col p-3">
+                          <span className="text-[14px] font-bold capitalize leading-tight text-slate-900">{v.name}</span>
+                          <span className="mt-1 text-[12px] text-slate-500">
+                            {v.capacity > 0 ? `${v.capacity} seat${v.capacity === 1 ? '' : 's'} · ` : ''}<span className="capitalize">{center.name}</span>
+                          </span>
+                          {starting ? (
+                            <span className="mt-auto pt-2 text-[12px] text-slate-500">
+                              <span className="text-[16px] font-bold text-[#0F6A37]">{formatPrice(starting.price)}</span>
+                              {formatPackageDuration(starting.durationHours) ? ` / ${formatPackageDuration(starting.durationHours)}` : ''}
+                            </span>
+                          ) : null}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </motion.div>
             )
           ) : filteredVehicles.length === 0 ? (
             <motion.div
@@ -947,8 +1074,8 @@ const BikeRentalHome = () => {
                     <div>
                       <span className="text-[8px] font-bold text-slate-400 uppercase tracking-[0.15em] block">Price</span>
                       <div className="flex items-baseline gap-0.5">
-                        <span className="text-[24px] font-extrabold text-emerald-950 tracking-tighter leading-none">₹{v.prices[selectedDuration]}</span>
-                        <span className="text-[11px] font-bold text-slate-400/80 ml-0.5">{durationSuffix[selectedDuration]}</span>
+                        <span className="text-[24px] font-extrabold text-emerald-950 tracking-tighter leading-none">{formatPrice(v.prices[selectedDuration])}</span>
+                        <span className="text-[11px] font-bold text-slate-400/80 ml-0.5">{formatPackageDuration(v.packageHours[selectedDuration]) ? `/ ${formatPackageDuration(v.packageHours[selectedDuration])}` : ''}</span>
                       </div>
                     </div>
                     <motion.button
@@ -994,8 +1121,8 @@ const BikeRentalHome = () => {
           <div className="w-8 h-8 rounded-[10px] bg-emerald-50 flex items-center justify-center shrink-0">
             <Shield size={15} className="text-emerald-500" strokeWidth={2} />
           </div>
-          <p className="text-[11px] font-bold text-slate-400 leading-relaxed">
-            All rental vehicles shown here come from the admin catalog. Valid driving license and verification are required before pickup.
+          <p className="text-[13px] text-slate-600 leading-relaxed">
+            A valid driving license and verification are required before pickup.
           </p>
         </div>
       </div>

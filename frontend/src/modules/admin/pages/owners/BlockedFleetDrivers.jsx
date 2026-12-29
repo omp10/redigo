@@ -225,7 +225,7 @@ const BlockedFleetDrivers = () => {
               >
                 <Search size={17} />
               </button>
-              <button className="flex h-12 items-center gap-2 rounded bg-[#F26A4C] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#E85F44]">
+              <button className="flex h-12 items-center gap-2 rounded bg-indigo-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-indigo-700">
                 <Filter size={15} /> Filters
               </button>
               <button

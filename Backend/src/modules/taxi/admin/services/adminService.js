@@ -1,4 +1,9 @@
 import mongoose from 'mongoose';
+import {
+  computeRentalTimerMetrics,
+  hasRentalTimer,
+  startRentalTimer,
+} from '../../services/rentalOvertimeService.js';
 import { ApiError } from '../../../../utils/ApiError.js';
 import { createDefaultAdminState } from '../data/defaultAdminState.js';
 import { Admin } from '../models/Admin.js';
@@ -1372,6 +1377,10 @@ const serializeRentalBookingRequest = (item = {}) => ({
   contactPhone: item.contactPhone || '',
   contactEmail: item.contactEmail || '',
   kycCompleted: Boolean(item.kycCompleted),
+  kycDocuments: {
+    drivingLicense: { imageUrl: item.kycDocuments?.drivingLicense?.imageUrl || '' },
+    aadhaarCard: { imageUrl: item.kycDocuments?.aadhaarCard?.imageUrl || '' },
+  },
   assignedVehicle: {
     vehicleId: item.assignedVehicle?.vehicleId ? String(item.assignedVehicle.vehicleId) : '',
     name: item.assignedVehicle?.name || '',
@@ -1389,6 +1398,10 @@ const serializeRentalBookingRequest = (item = {}) => ({
   serviceCenterNote: item.serviceCenterNote || '',
   status: item.status || 'pending',
   assignedAt: item.assignedAt || null,
+  overtime: {
+    amount: Number(item.overtime?.amount || 0),
+    minutes: Number(item.overtime?.minutes || 0),
+  },
   completionRequestedAt: item.completionRequestedAt || null,
   completedAt: item.completedAt || null,
   finalCharge: Number(item.finalCharge || 0),
@@ -1457,7 +1470,15 @@ const resolveRentalSelectedPackagePricing = (item = {}) => {
   };
 };
 
+// Cash promised for pickup is not paid until someone confirms receiving it.
+const getRentalAdvancePaid = (item = {}) =>
+  item.payment?.provider === 'cash' && item.paymentStatus !== 'paid' ? 0 : Number(item.payableNow || 0);
+
 const computeRentalRideMetrics = (item = {}, endedAt = null) => {
+  if (hasRentalTimer(item)) {
+    return computeRentalTimerMetrics(item, endedAt, getRentalAdvancePaid(item));
+  }
+
   const startDate = item.assignedAt || item.pickupDateTime || item.createdAt;
   const startMs = startDate ? new Date(startDate).getTime() : NaN;
   const endMs = endedAt ? new Date(endedAt).getTime() : Date.now();
@@ -1473,7 +1494,7 @@ const computeRentalRideMetrics = (item = {}, endedAt = null) => {
       elapsedMinutes: 0,
       elapsedHours: 0,
       currentCharge: Math.max(basePrice, Number(item.payableNow || 0)),
-      remainingDue: Math.max(0, Math.max(basePrice, Number(item.payableNow || 0)) - Number(item.payableNow || 0)),
+      remainingDue: Math.max(0, Math.max(basePrice, Number(item.payableNow || 0)) - getRentalAdvancePaid(item)),
     };
   }
 
@@ -1487,7 +1508,7 @@ const computeRentalRideMetrics = (item = {}, endedAt = null) => {
   const currentCharge = Math.round((uncappedCharge + Number.EPSILON) * 100) / 100;
   const remainingDue = Math.max(
     0,
-    Math.round((currentCharge - Number(item.payableNow || 0) + Number.EPSILON) * 100) / 100,
+    Math.round((currentCharge - getRentalAdvancePaid(item) + Number.EPSILON) * 100) / 100,
   );
 
   return {
@@ -8391,6 +8412,12 @@ export const updateBusService = async (id, payload = {}, options = {}) => {
     return serializeRentalQuoteRequest(populated);
   };
 
+export const countPendingRentalBookingRequests = async () => ({
+  pending: await RentalBookingRequest.countDocuments({ status: 'pending' }),
+  running: await RentalBookingRequest.countDocuments({ status: 'assigned' }),
+  endRequested: await RentalBookingRequest.countDocuments({ status: 'end_requested' }),
+});
+
 export const listRentalBookingRequests = async () => {
     const items = await RentalBookingRequest.find()
       .populate('userId', 'name phone email')
@@ -8474,6 +8501,11 @@ export const getRentalTrackingDashboard = async () => {
       throw new ApiError(404, 'Rental booking request not found');
     }
 
+    // Approving a waiting request starts the rental straight away.
+    if (item.status === 'pending' && payload.status === 'confirmed') {
+      payload = { ...payload, status: 'assigned', assignedVehicleId: item.vehicleTypeId };
+    }
+
     if (payload.status !== undefined) {
       if (!['pending', 'confirmed', 'assigned', 'end_requested', 'completed', 'cancelled'].includes(String(payload.status))) {
         throw new ApiError(400, 'Invalid rental booking request status');
@@ -8507,7 +8539,7 @@ export const getRentalTrackingDashboard = async () => {
           vehicleCategory: assignedVehicle.vehicleCategory || '',
           image: assignedVehicle.image || '',
         };
-        item.assignedAt = new Date();
+        await startRentalTimer(item);
         item.completionRequestedAt = null;
         item.finalCharge = 0;
         item.finalElapsedMinutes = 0;
@@ -8516,6 +8548,27 @@ export const getRentalTrackingDashboard = async () => {
           !['end_requested', 'completed', 'cancelled'].includes(String(payload.status || item.status || ''))
         ) {
           item.status = 'assigned';
+        }
+      }
+    }
+
+    if (['upi_qr', 'cash'].includes(item.payment?.provider) && item.paymentStatus === 'pending') {
+      const isCash = item.payment.provider === 'cash';
+      // Cash is collected at pickup, so a running cash booking may still be unpaid.
+      const unpaidStatuses = isCash
+        ? ['pending', 'confirmed', 'assigned', 'end_requested', 'cancelled']
+        : ['pending', 'cancelled'];
+      if (payload.paymentReceived === true) {
+        item.paymentStatus = 'paid';
+        item.payment.status = 'paid';
+      } else if (payload.status !== undefined || payload.assignedVehicleId !== undefined) {
+        if (!unpaidStatuses.includes(item.status)) {
+          throw new ApiError(
+            409,
+            isCash
+              ? 'Confirm that the cash was received first'
+              : 'Confirm that the UPI payment was received before approving',
+          );
         }
       }
     }

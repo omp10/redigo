@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { computeRentalTimerMetrics, hasRentalTimer } from '../../services/rentalOvertimeService.js';
 import mongoose from 'mongoose';
 import { Env, StandardCheckoutClient, StandardCheckoutPayRequest, PrefillUserLoginDetails } from '@phonepe-pg/pg-sdk-node';
 import { ApiError } from '../../../../utils/ApiError.js';
@@ -12,7 +13,7 @@ import { Driver } from '../../driver/models/Driver.js';
 import { comparePassword, hashPassword, signAccessToken } from '../services/authService.js';
 import { env } from '../../../../config/env.js';
 import { uploadDataUrlToCloudinary } from '../../../../utils/cloudinaryUpload.js';
-import { resolveConfiguredGatewayCredentials } from '../../services/paymentGatewayService.js';
+import { resolveConfiguredGatewayCredentials, getPublicUpiQr } from '../../services/paymentGatewayService.js';
 import { getTransportRideSettings } from '../../services/transportSettingsService.js';
 import {
   consumeUserSignupSession,
@@ -1255,8 +1256,13 @@ const serializeRentalBookingRequest = (item = {}) => ({
     image: item.assignedVehicle?.image || '',
   },
   status: item.status || 'pending',
+  cancelReason: item.cancelReason || '',
   adminNote: item.adminNote || '',
   assignedAt: item.assignedAt || null,
+  overtime: {
+    amount: Number(item.overtime?.amount || 0),
+    minutes: Number(item.overtime?.minutes || 0),
+  },
   completionRequestedAt: item.completionRequestedAt || null,
   completedAt: item.completedAt || null,
   finalCharge: Number(item.finalCharge || 0),
@@ -1295,7 +1301,15 @@ const resolveRentalSelectedPackagePricing = (item = {}) => {
   };
 };
 
+// Cash promised for pickup is not paid until someone confirms receiving it.
+const getRentalAdvancePaid = (item = {}) =>
+  item.payment?.provider === 'cash' && item.paymentStatus !== 'paid' ? 0 : Number(item.payableNow || 0);
+
 const computeRentalRideMetrics = (item = {}, endedAt = null) => {
+  if (hasRentalTimer(item)) {
+    return computeRentalTimerMetrics(item, endedAt, getRentalAdvancePaid(item));
+  }
+
   const startDate = item.assignedAt || item.pickupDateTime || item.createdAt;
   const startMs = startDate ? new Date(startDate).getTime() : NaN;
   const endMs = endedAt ? new Date(endedAt).getTime() : Date.now();
@@ -1311,7 +1325,7 @@ const computeRentalRideMetrics = (item = {}, endedAt = null) => {
       elapsedMinutes: 0,
       elapsedHours: 0,
       currentCharge: Math.max(basePrice, Number(item.payableNow || 0)),
-      remainingDue: Math.max(0, Math.max(basePrice, Number(item.payableNow || 0)) - Number(item.payableNow || 0)),
+      remainingDue: Math.max(0, Math.max(basePrice, Number(item.payableNow || 0)) - getRentalAdvancePaid(item)),
     };
   }
 
@@ -1323,7 +1337,7 @@ const computeRentalRideMetrics = (item = {}, endedAt = null) => {
     : basePrice + Math.ceil(Math.max(0, elapsedHours - includedHours)) * extraHourPrice;
   const uncappedCharge = Math.max(Number(item.payableNow || 0), elapsedChargeWithinPackage);
   const currentCharge = Math.round((uncappedCharge + Number.EPSILON) * 100) / 100;
-  const remainingDue = Math.max(0, Math.round((currentCharge - Number(item.payableNow || 0) + Number.EPSILON) * 100) / 100);
+  const remainingDue = Math.max(0, Math.round((currentCharge - getRentalAdvancePaid(item) + Number.EPSILON) * 100) / 100);
 
   return {
     hourlyRate: Math.max(0, Math.round((hourlyRate + Number.EPSILON) * 100) / 100),
@@ -4209,8 +4223,10 @@ export const createRentalBookingRequest = async (req, res) => {
     selectedPackage,
   });
   const totalCost = pricing.totalCost;
-  const payableNow = pricing.payableNow;
-  const advancePaymentLabel = pricing.advancePaymentLabel;
+  // Without an advance, QR code and cash both cover the full rent.
+  const isFullRent = pricing.payableNow <= 0 && ['upi_qr', 'cash'].includes(paymentMethod);
+  const payableNow = isFullRent ? totalCost : pricing.payableNow;
+  const advancePaymentLabel = isFullRent ? 'Full rent' : pricing.advancePaymentLabel;
   let paymentStatus = payableNow <= 0 ? 'not_required' : 'pending';
   let verifiedPayment = {
     provider: toCleanString(paymentPayload.provider),
@@ -4230,6 +4246,43 @@ export const createRentalBookingRequest = async (req, res) => {
       provider: 'manual',
       status: 'not_required',
       amount: 0,
+    };
+  } else if (paymentMethod === 'upi_qr') {
+    const upiQr = await getPublicUpiQr();
+    if (!upiQr.enabled) {
+      throw new ApiError(400, 'UPI QR payment is not available right now');
+    }
+
+    const upiReference = toCleanString(paymentPayload.paymentId).replace(/\s+/g, '');
+    if (!/^\d{12}$/.test(upiReference)) {
+      throw new ApiError(400, 'Enter the 12-digit UPI transaction ID (UTR)');
+    }
+
+    const reusedReference = await RentalBookingRequest.exists({
+      'payment.provider': 'upi_qr',
+      'payment.paymentId': upiReference,
+      bookingReference: { $ne: bookingReference },
+      $or: [{ status: { $ne: 'cancelled' } }, { paymentStatus: 'paid' }],
+    });
+    if (reusedReference) {
+      throw new ApiError(409, 'This UPI transaction ID is already used for another booking');
+    }
+
+    // A static QR cannot confirm payments, so this stays pending until an admin checks it.
+    verifiedPayment = {
+      ...verifiedPayment,
+      provider: 'upi_qr',
+      status: 'pending',
+      amount: payableNow,
+      paymentId: upiReference,
+    };
+  } else if (paymentMethod === 'cash') {
+    // The advance is collected in cash when the vehicle is handed over.
+    verifiedPayment = {
+      ...verifiedPayment,
+      provider: 'cash',
+      status: 'pending',
+      amount: payableNow,
     };
   } else if (requestedPaymentStatus === 'paid') {
     if (paymentMethod === 'wallet') {
@@ -4396,6 +4449,21 @@ export const createRentalBookingRequest = async (req, res) => {
     },
   };
 
+  // Once an admin has reviewed a request, resubmitting it must not change what was approved.
+  const reviewedRequest = await RentalBookingRequest.findOne({
+    bookingReference,
+    userId: user._id,
+    status: { $ne: 'pending' },
+  }).lean();
+
+  if (reviewedRequest) {
+    return res.status(200).json({
+      success: true,
+      data: serializeRentalBookingRequest(reviewedRequest),
+      message: 'This rental booking has already been reviewed',
+    });
+  }
+
   const request = await RentalBookingRequest.findOneAndUpdate(
     { bookingReference, userId: user._id },
     {
@@ -4431,7 +4499,8 @@ export const getMyActiveRentalBooking = async (req, res) => {
 
   const item = await RentalBookingRequest.findOne({
     userId,
-    status: { $in: ['assigned', 'confirmed', 'end_requested'] },
+    // The timer starts on approval, which moves the booking to `assigned`.
+    status: { $in: ['assigned', 'end_requested'] },
   })
     .populate('vehicleTypeId', 'pricing')
     .sort({ updatedAt: -1, createdAt: -1 })

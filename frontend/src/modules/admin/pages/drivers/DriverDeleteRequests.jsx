@@ -103,7 +103,7 @@ const DriverDeleteRequests = () => {
     <div className="space-y-8 p-1 animate-in fade-in duration-700 font-sans text-gray-950">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-4xl font-black tracking-tight text-gray-900 mb-2 leading-none uppercase tracking-tighter">Delete Request Drivers</h1>
+          <h1 className="text-4xl font-black tracking-tight text-gray-900 mb-2 leading-none tracking-tighter">Delete Request Drivers</h1>
           <div className="flex items-center gap-2 text-[13px] font-bold text-gray-400">
             <span className="text-gray-950 uppercase tracking-widest leading-none">Driver Management</span>
             <ChevronRight size={14} />

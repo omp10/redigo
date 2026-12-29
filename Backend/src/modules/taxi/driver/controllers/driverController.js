@@ -1,4 +1,9 @@
 import crypto from "node:crypto";
+import {
+  computeRentalTimerMetrics,
+  hasRentalTimer,
+  startRentalTimer,
+} from "../../services/rentalOvertimeService.js";
 import mongoose from "mongoose";
 import QRCode from "qrcode";
 import { Env, StandardCheckoutClient, StandardCheckoutPayRequest, PrefillUserLoginDetails } from "@phonepe-pg/pg-sdk-node";
@@ -4866,6 +4871,14 @@ export const updateServiceCenterBooking = async (req, res) => {
   const bookingId = String(req.params?.bookingId || "").trim();
   const { access, center, booking } = await ensureServiceCenterBookingAccess(req, bookingId);
 
+  if (String(booking.status || "pending") === "pending") {
+    const requestedStatus = String(req.body?.status || "pending").trim();
+    const requestedStaffId = String(req.body?.assignedStaffId || "").trim();
+    if (requestedStatus !== "pending" || (requestedStaffId && requestedStaffId !== String(booking.assignedStaffId || ""))) {
+      throw new ApiError(409, "This booking is waiting for admin approval");
+    }
+  }
+
   if (req.body?.assignedStaffId !== undefined) {
     const assignedStaffId = String(req.body.assignedStaffId || "").trim();
     const currentAssignedStaffId = String(booking.assignedStaffId || "").trim();
@@ -4896,9 +4909,6 @@ export const updateServiceCenterBooking = async (req, res) => {
       booking.assignedStaffName = staff.name || "";
       booking.assignedStaffPhone = staff.phone || "";
 
-      if (String(booking.status || "") === "pending") {
-        booking.status = "assigned";
-      }
     }
   }
 
@@ -5065,10 +5075,15 @@ export const updateServiceCenterBooking = async (req, res) => {
 
     booking.status = nextStatus;
     if (nextStatus === "assigned" && !booking.assignedAt) {
-      booking.assignedAt = new Date();
+      await startRentalTimer(booking);
     }
     if (nextStatus === "completed" && !booking.completedAt) {
       booking.completedAt = new Date();
+      if (!booking.finalCharge && hasRentalTimer(booking)) {
+        const metrics = computeRentalTimerMetrics(booking, booking.completedAt);
+        booking.finalCharge = metrics.currentCharge;
+        booking.finalElapsedMinutes = metrics.elapsedMinutes;
+      }
     }
     if (nextStatus === "cancelled" && !booking.cancelledAt) {
       booking.cancelledAt = new Date();

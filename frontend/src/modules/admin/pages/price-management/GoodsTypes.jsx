@@ -314,7 +314,7 @@ const GoodsTypes = ({ mode }) => {
             </div>
             <button
               onClick={() => navigate('/admin/pricing/goods-types/create')}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#ff6b4a] px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-orange-200 transition hover:bg-[#f55a37]"
+              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
             >
               <Plus size={18} />
               Add Goods Type
@@ -514,7 +514,7 @@ const GoodsTypes = ({ mode }) => {
               </div>
 
               <div className="flex-1 space-y-3">
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#2e3c78] px-4 py-3 text-[11px] font-bold uppercase tracking-widest text-white transition hover:bg-[#24305f]">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-[11px] font-bold uppercase tracking-widest text-white transition hover:bg-indigo-700">
                   <Upload size={15} />
                   Upload Icon
                   <input
@@ -551,7 +551,7 @@ const GoodsTypes = ({ mode }) => {
             <button
               type="submit"
               disabled={saving || loading}
-              className="inline-flex min-w-[180px] items-center justify-center gap-2 rounded-xl bg-[#2e3c78] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#24305f] disabled:opacity-60"
+              className="inline-flex min-w-[180px] items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
             >
               {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
               {saving ? 'Saving...' : id ? 'Update' : 'Create'}
@@ -573,7 +573,7 @@ const GoodsTypes = ({ mode }) => {
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.8 }}
-            className="fixed bottom-8 right-8 flex h-14 w-14 items-center justify-center rounded-full bg-[#14b8a6] text-white shadow-2xl"
+            className="fixed bottom-8 right-8 flex h-14 w-14 items-center justify-center rounded-full bg-indigo-600 text-white shadow-2xl"
           >
             <CheckCircle2 size={24} />
           </motion.div>

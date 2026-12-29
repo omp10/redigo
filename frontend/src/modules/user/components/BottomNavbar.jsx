@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Home, Clock, Map, User } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Bus, Clock, Headphones, Home, User } from 'lucide-react';
 import { useSettings, normalizeAssetUrl } from '../../../shared/context/SettingsContext';
-import busIcon from '../../../assets/3d images/AutoCab/bus.png';
+
+const Motion = motion;
 
 const isEnabledFlag = (value) => {
   if (typeof value === 'boolean') {
@@ -24,128 +25,77 @@ const BottomNavbar = () => {
   const { settings, modules, loading, hasBootstrapSettings } = useSettings();
   const showBusService = isEnabledFlag(settings.transportRide?.enable_bus_service);
   const busModule = (modules || []).find(m => m.service_type === 'bus' || m.name.toLowerCase() === 'bus');
-  const dynamicBusIcon = busModule?.mobile_menu_icon ? normalizeAssetUrl(busModule.mobile_menu_icon) : busIcon;
+  const dynamicBusIcon = busModule?.mobile_menu_icon ? normalizeAssetUrl(busModule.mobile_menu_icon) : '';
+  const [failedBusIcon, setFailedBusIcon] = useState('');
+  const busImageIcon = dynamicBusIcon !== failedBusIcon ? dynamicBusIcon : '';
   const showNavSkeleton = loading && !hasBootstrapSettings;
 
   const navItems = [
-    { icon: Home, label: 'Ride', path: '/taxi/user' },
+    { icon: Home, label: 'Home', path: '/taxi/user' },
     { icon: Clock, label: 'Rides', path: '/taxi/user/activity' },
-    ...(showBusService ? [{ imageIcon: dynamicBusIcon, label: 'Bus', path: '/taxi/user/bus' }] : []),
-    { icon: Map, label: 'Support', path: '/taxi/user/support' },
+    ...(showBusService ? [{ icon: Bus, imageIcon: busImageIcon, label: 'Bus', path: '/taxi/user/bus' }] : []),
+    { icon: Headphones, label: 'Support', path: '/taxi/user/support' },
     { icon: User, label: 'Profile', path: '/taxi/user/profile' },
   ];
 
+  const navClass =
+    'fixed inset-x-0 bottom-0 z-[100] mx-auto w-full max-w-lg border-t border-slate-200/80 bg-white px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2';
+
   if (showNavSkeleton) {
     return (
-      <nav className="fixed bottom-0 left-0 right-0 z-[100] mx-auto w-full max-w-lg px-4 pb-[max(env(safe-area-inset-bottom),16px)] pt-2 pointer-events-none">
-        <div className="flex items-center justify-around overflow-visible rounded-[32px] border border-white/40 bg-white/85 px-2 py-2 shadow-[0_20px_40px_rgba(0,0,0,0.12)] backdrop-blur-2xl pointer-events-auto relative">
-          {Array.from({ length: 5 }).map((_, index) => (
-            <div key={index} className="flex flex-1 flex-col items-center justify-center py-1.5">
-              <div className="h-[21px] w-[21px] animate-pulse rounded-full bg-slate-200" />
-              <div className="mt-2 h-2.5 w-10 animate-pulse rounded-full bg-slate-200" />
-            </div>
-          ))}
-        </div>
+      <nav className={`${navClass} flex`}>
+        {Array.from({ length: 5 }).map((_, index) => (
+          <div key={index} className="flex h-[52px] flex-1 animate-pulse flex-col items-center justify-center gap-2">
+            <div className="h-5 w-5 rounded-full bg-slate-100" />
+            <div className="h-2.5 w-10 rounded-full bg-slate-100" />
+          </div>
+        ))}
       </nav>
     );
   }
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-[100] mx-auto w-full max-w-lg px-4 pb-[max(env(safe-area-inset-bottom),16px)] pt-2 pointer-events-none">
-      <div className="flex items-center justify-around overflow-visible rounded-[32px] border border-white/40 bg-white/85 px-2 py-2 shadow-[0_20px_40px_rgba(0,0,0,0.12)] backdrop-blur-2xl pointer-events-auto relative">
-        {navItems.map(({ icon: Icon, imageIcon, label, path }) => {
-          const isActive =
-            path === '/taxi/user'
-              ? pathname === path
-              : pathname === path || pathname.startsWith(`${path}/`);
+    <nav aria-label="Main" className={`${navClass} flex`}>
+      {navItems.map(({ icon: Icon, imageIcon, label, path }) => {
+        const isActive =
+          path === '/taxi/user'
+            ? pathname === path
+            : pathname === path || pathname.startsWith(`${path}/`);
 
-          return (
-            <button
-              key={label}
-              type="button"
-              onClick={() => navigate(path)}
-              className="flex-1 flex flex-col items-center justify-center py-1.5 relative z-10 outline-none tap-highlight-transparent group"
-            >
-              <div className="relative flex flex-col items-center">
-                {/* Active Sliding Background Pill */}
-                <AnimatePresence>
-                  {isActive && (
-                    <motion.div
-                      layoutId="active-pill"
-                      transition={{
-                        type: 'spring',
-                        stiffness: 400,
-                        damping: 32,
-                        mass: 1
-                      }}
-                      className="absolute -inset-y-1 -inset-x-3 bg-[linear-gradient(135deg,#10b981_0%,#059669_100%)] rounded-[14px] shadow-[0_6px_14px_rgba(16,185,129,0.25)]"
-                    />
-                  )}
-                </AnimatePresence>
-
-                {/* Icon Container with Transition */}
-                <motion.div
-                  animate={{ 
-                    scale: isActive ? 1.15 : 1,
-                    y: isActive ? -1 : 0
-                  }}
-                  transition={{
-                    type: 'spring',
-                    stiffness: 400,
-                    damping: 30
-                  }}
-                  className="relative z-20"
-                >
-                  {imageIcon ? (
-                    <img
-                      src={imageIcon}
-                      alt=""
-                      className={`h-[21px] w-[21px] object-contain transition-opacity duration-300 ${isActive ? 'opacity-100' : 'opacity-60 group-hover:opacity-80'}`}
-                      draggable={false}
-                    />
-                  ) : (
-                    <Icon
-                      size={21}
-                      strokeWidth={isActive ? 2.5 : 2}
-                      className={`transition-colors duration-300 ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-emerald-500'}`}
-                    />
-                  )}
-                </motion.div>
-
-                {/* Label with Transition */}
-                <motion.span 
-                  animate={{ 
-                    opacity: isActive ? 1 : 0.5,
-                    y: isActive ? 2 : 1,
-                    scale: isActive ? 1 : 0.95
-                  }}
-                  transition={{
-                    duration: 0.2
-                  }}
-                  className={`relative z-20 text-[10px] font-bold uppercase tracking-[0.18em] font-sans mt-1 transition-colors duration-300 ${
-                    isActive ? 'text-white' : 'text-slate-500 group-hover:text-emerald-600'
-                  }`}
-                >
-                  {label}
-                </motion.span>
-                
-                {/* Subtle Bottom Glow for Active Tab */}
-                {isActive && (
-                  <motion.div
-                    layoutId="active-glow"
-                    transition={{
-                      type: 'spring',
-                      stiffness: 400,
-                      damping: 32
-                    }}
-                    className="absolute -bottom-2 w-4 h-1 bg-white/20 rounded-full blur-[2px]"
-                  />
-                )}
-              </div>
-            </button>
-          );
-        })}
-      </div>
+        return (
+          <button
+            key={label}
+            type="button"
+            aria-current={isActive ? 'page' : undefined}
+            onClick={() => navigate(path)}
+            className={`flex h-[52px] flex-1 flex-col items-center justify-center gap-1 rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-[#168044] ${
+              isActive ? 'text-[#0F6A37]' : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <span className="relative flex h-7 w-14 items-center justify-center">
+              {isActive && (
+                <Motion.span
+                  layoutId="active-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+                  className="absolute inset-0 rounded-full bg-[#DDF3E5]"
+                />
+              )}
+              {imageIcon ? (
+                <img
+                  src={imageIcon}
+                  alt=""
+                  onError={() => setFailedBusIcon(imageIcon)}
+                  className="relative h-[21px] w-[21px] object-contain"
+                  draggable={false}
+                />
+              ) : (
+                <Icon size={21} strokeWidth={isActive ? 2.25 : 1.9} className="relative" />
+              )}
+            </span>
+            <span className={`text-[12px] leading-4 ${isActive ? 'font-semibold' : 'font-medium'}`}>{label}</span>
+          </button>
+        );
+      })}
     </nav>
   );
 };

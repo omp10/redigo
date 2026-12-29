@@ -395,7 +395,7 @@ const ManageFleet = () => {
       <div className="min-h-screen p-1 font-sans">
         {/* Breadcrumb */}
         <div className="flex items-center justify-between mb-8 px-1">
-          <h1 className="text-[16px] font-black tracking-tight text-gray-800 uppercase">
+          <h1 className="text-[16px] font-black tracking-tight text-gray-800">
             {view === 'edit' ? 'Edit Fleet' : 'Create'}
           </h1>
           <div className="flex items-center gap-2 text-[11px] font-bold text-gray-400 uppercase tracking-widest">
@@ -595,7 +595,7 @@ const ManageFleet = () => {
               <button
                 type="submit"
                 disabled={submitting}
-                className="bg-[#2D3A6E] hover:bg-gray-900 text-white px-10 py-3 rounded-xl text-[13px] font-black uppercase tracking-widest transition-all shadow-lg active:scale-95 disabled:opacity-50 flex items-center gap-2"
+                className="bg-indigo-600 hover:bg-gray-900 text-white px-10 py-3 rounded-xl text-[13px] font-black uppercase tracking-widest transition-all shadow-lg active:scale-95 disabled:opacity-50 flex items-center gap-2"
               >
                 {submitting ? <Loader2 className="animate-spin" size={16} /> : null}
                 Save

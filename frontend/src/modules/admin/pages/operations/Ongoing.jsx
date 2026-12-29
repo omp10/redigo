@@ -1,18 +1,18 @@
 import React from 'react';
-import { Filter, MoreVertical, Search, Loader2, ChevronRight, Menu, Trash2 } from 'lucide-react';
+import { Filter, MoreVertical, Search, Loader2, ChevronRight, Trash2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { adminService } from '../../services/adminService';
 
 const STATUS_STYLES = {
-  ACCEPTED: 'bg-[#10B981] text-white', // Emerald/Green from image
-  UPCOMING: 'bg-[#F59E0B] text-white', // Amber from image
-  ONGOING: 'bg-[#3B82F6] text-white', 
+  ACCEPTED: 'bg-emerald-50 text-emerald-800',
+  UPCOMING: 'bg-amber-50 text-amber-800',
+  ONGOING: 'bg-sky-50 text-sky-800',
 };
 
 const PAYMENT_STYLES = {
-  CASH: 'bg-[#F97316] text-white', // Orange from image
-  CARD: 'bg-red-500 text-white',
-  WALLET: 'bg-teal-500 text-white',
+  CASH: 'bg-slate-100 text-slate-700',
+  CARD: 'bg-slate-100 text-slate-700',
+  WALLET: 'bg-slate-100 text-slate-700',
 };
 
 const TAB_SET = ['All', 'Accepted', 'Upcoming', 'Ongoing'];
@@ -71,7 +71,7 @@ const Ongoing = () => {
       <div className="p-4 space-y-4">
         {/* Header Block exactly as image */}
         <div className="flex items-center justify-between px-4 py-2 bg-white rounded-t-xl">
-           <h1 className="text-[20px] font-black tracking-tight text-slate-800 uppercase">ONGOING REQUESTS</h1>
+           <h1 className="text-[20px] font-black tracking-tight text-slate-800">Ongoing requests</h1>
            <div className="flex items-center gap-2 text-[12px] font-medium text-slate-400">
               <span>Ongoing Requests</span>
               <ChevronRight size={14} className="text-slate-300" />
@@ -117,7 +117,7 @@ const Ongoing = () => {
               <button className="w-10 h-10 border border-slate-200 rounded-full flex items-center justify-center text-slate-400 hover:bg-gray-50">
                 <Search size={18} />
               </button>
-              <button className="flex items-center gap-2 px-5 py-2.5 bg-[#f46b45] text-white rounded-lg text-[13px] font-bold shadow-sm">
+              <button className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white rounded-lg text-[13px] font-bold shadow-sm">
                 <Filter size={16} /> Filters
               </button>
             </div>
@@ -128,7 +128,7 @@ const Ongoing = () => {
               <thead>
                 <tr className="bg-slate-50">
                   {['Request Id', 'Date', 'User Name', 'Driver Name', 'Transport Type', 'Trip Status', 'Payment Option', 'Action'].map((h) => (
-                    <th key={h} className="px-6 py-4 text-[13px] font-bold text-slate-900 border-b border-slate-100">
+                    <th key={h} className="px-4 py-4 text-[13px] font-bold text-slate-900 border-b border-slate-100">
                       {h}
                     </th>
                   ))}
@@ -144,22 +144,22 @@ const Ongoing = () => {
                 ) : rows.length > 0 ? (
                   rows.map((row) => (
                     <tr key={row.id} className="hover:bg-slate-50/30">
-                      <td className="px-6 py-5 text-[14px] text-slate-600 font-medium">{row.requestId}</td>
-                      <td className="px-6 py-5 text-[14px] text-slate-600 font-medium">{formatDate(row.date)}</td>
-                      <td className="px-6 py-5 text-[14px] text-slate-600 font-medium">{row.userName}</td>
-                      <td className="px-6 py-5 text-[14px] text-slate-600 font-medium">{row.driverName || '----'}</td>
-                      <td className="px-6 py-5 text-[14px] text-slate-600 font-medium">{row.transportType}</td>
-                      <td className="px-6 py-5">
-                        <span className={`inline-block px-3 py-1 text-[10px] font-bold rounded uppercase ${STATUS_STYLES[row.tripStatus] || 'bg-slate-200 text-slate-700'}`}>
+                      <td className="px-4 py-5 text-[14px] text-slate-600 font-medium">{row.requestId}</td>
+                      <td className="px-4 py-5 text-[14px] text-slate-600 font-medium whitespace-nowrap">{formatDate(row.date)}</td>
+                      <td className="px-4 py-5 text-[14px] text-slate-600 font-medium">{row.userName}</td>
+                      <td className="px-4 py-5 text-[14px] text-slate-600 font-medium">{row.driverName || '----'}</td>
+                      <td className="px-4 py-5 text-[14px] text-slate-600 font-medium">{row.transportType}</td>
+                      <td className="px-4 py-5">
+                        <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold lowercase first-letter:uppercase ${STATUS_STYLES[row.tripStatus] || 'bg-slate-200 text-slate-700'}`}>
                           {row.tripStatus}
                         </span>
                       </td>
-                      <td className="px-6 py-5">
-                        <span className={`inline-block px-3 py-1 text-[10px] font-bold rounded uppercase ${PAYMENT_STYLES[row.paymentOption] || 'bg-orange-500 text-white'}`}>
+                      <td className="px-4 py-5">
+                        <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold lowercase first-letter:uppercase ${PAYMENT_STYLES[row.paymentOption] || 'bg-slate-100 text-slate-700'}`}>
                           {row.paymentOption || 'CASH'}
                         </span>
                       </td>
-                      <td className="px-6 py-5">
+                      <td className="px-4 py-5">
                          <div className="flex items-center gap-3">
                            <button onClick={() => handleDelete(row)} className="text-rose-400 hover:text-rose-600">
                              <Trash2 size={16} />
@@ -183,9 +183,6 @@ const Ongoing = () => {
           </div>
 
           {/* Floating Action Button from image */}
-          <button className="fixed bottom-10 right-10 w-14 h-14 bg-[#00BFA5] text-white rounded-full flex items-center justify-center shadow-xl hover:scale-105 transition-transform z-50">
-            <Menu size={24} />
-          </button>
         </div>
       </div>
     </div>

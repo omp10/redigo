@@ -33,7 +33,7 @@ const DispatcherAddons = () => {
       
       {/* Header Area */}
       <div className="px-6 py-4 flex items-center justify-between border-b border-gray-200 bg-white shadow-sm shrink-0">
-        <h1 className="text-[14px] font-black text-gray-700 uppercase tracking-tight">Dispatcher Addons</h1>
+        <h1 className="text-[14px] font-black text-gray-700 tracking-tight">Dispatcher Addons</h1>
         <div className="flex items-center gap-2 text-[12px] font-medium text-gray-500">
            <span>Dispatcher Addons</span>
            <ChevronRight size={12} className="text-gray-300" />
@@ -67,14 +67,14 @@ const DispatcherAddons = () => {
                        value={purchaseCode}
                        onChange={(e) => setPurchaseCode(e.target.value)}
                        placeholder="Enter Purchase Code"
-                       className="w-full border border-gray-200 rounded-md px-4 py-3 text-[14px] font-medium text-gray-600 outline-none focus:border-[#3F51B5] transition-all"
+                       className="w-full border border-gray-200 rounded-md px-4 py-3 text-[14px] font-medium text-gray-600 outline-none focus:border-indigo-600 transition-all"
                     />
                  </div>
                  
                  <button 
                     type="submit"
                     disabled={submitting}
-                    className="px-10 py-3.5 bg-[#4B5EAA] text-white rounded-md text-[12px] font-black uppercase tracking-widest hover:bg-[#3F51B5] shadow-lg shadow-indigo-100 transition-all flex items-center gap-2"
+                    className="px-10 py-3.5 bg-indigo-600 text-white rounded-md text-[12px] font-black uppercase tracking-widest hover:bg-indigo-600 shadow-lg shadow-indigo-100 transition-all flex items-center gap-2"
                  >
                     {submitting ? <Loader2 size={16} className="animate-spin" /> : 'Verify'}
                  </button>

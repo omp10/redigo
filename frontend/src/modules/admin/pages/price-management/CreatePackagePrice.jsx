@@ -221,7 +221,7 @@ const CreatePackagePrice = ({ mode = 'create' }) => {
     <div className="min-h-screen bg-[#F8F9FD] p-6 lg:p-8 font-sans">
       <div className="flex flex-col gap-4 border-b border-gray-100 pb-4 mb-8 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-sm font-bold text-[#1E293B] uppercase tracking-[0.15em]">{isEdit ? 'EDIT PACKAGE PRICING' : 'CREATE PACKAGE PRICING'}</h1>
+          <h1 className="text-sm font-bold text-[#1E293B] tracking-[0.15em]">{isEdit ? 'Edit package pricing' : 'Create package pricing'}</h1>
           <p className="mt-2 text-sm text-slate-500">Use a simple package form and set a different price block for each vehicle.</p>
         </div>
         <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium tracking-tight">
@@ -510,7 +510,7 @@ const CreatePackagePrice = ({ mode = 'create' }) => {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#0F766E] px-8 py-3 text-sm font-bold text-white transition hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-70"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-8 py-3 text-sm font-bold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-70"
             >
               {saving ? <Loader2 size={16} className="animate-spin" /> : null}
               {isEdit ? 'Update Package Pricing' : 'Save Package Pricing'}

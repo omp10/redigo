@@ -161,7 +161,7 @@ const ReferralDashboard = () => {
     <div className="space-y-6 animate-in fade-in duration-500 font-sans text-gray-900 pb-20">
       {/* BREADCRUMB & TITLE */}
       <div className="flex items-center justify-between mb-8">
-        <h1 className="text-[11px] font-black tracking-[0.2em] text-gray-950 uppercase">REFERRAL DASHBOARD</h1>
+        <h1 className="text-[11px] font-black tracking-[0.2em] text-gray-950">Referral dashboard</h1>
         <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400">
            <span>Referral Dashboard</span>
            <ChevronRight size={12} />

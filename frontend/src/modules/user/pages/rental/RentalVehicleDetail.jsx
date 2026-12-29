@@ -4,19 +4,23 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { GoogleMap, MarkerF } from '@react-google-maps/api';
 import {
   ArrowLeft,
+  Bike,
   Calendar,
   Car,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
+  FileText,
   Fuel,
   Image as ImageIcon,
   Luggage,
   Loader2,
   MapPin,
+  Minus,
   Navigation,
-  Shield,
+  Plus,
+  Wallet,
   Star,
   Tag,
   Users,
@@ -26,6 +30,8 @@ import { useSettings } from '../../../../shared/context/SettingsContext';
 import { toHistorySafeState } from '../../../../shared/utils/historyState';
 import { HAS_VALID_GOOGLE_MAPS_KEY, INDIA_CENTER, useAppGoogleMapsLoader } from '../../../admin/utils/googleMaps';
 import { userService } from '../../services/userService';
+import { getRentalAdvance } from './rentalAdvance';
+import { useRentalOvertimeText } from './useRentalOvertime';
 
 const MAP_CONTAINER_STYLE = { width: '100%', height: '100%' };
 const RENTAL_SELECTED_VEHICLE_STORAGE_KEY = 'selectedRentalVehicleDetail';
@@ -218,7 +224,7 @@ const DateTimePickerModal = ({
                     onClick={() => onDateSelect(day)}
                     className={`h-10 rounded-[12px] text-[12px] font-bold transition-all ${
                       selected
-                        ? 'bg-[#2e3c78] text-white shadow-[0_10px_24px_rgba(46,60,120,0.28)]'
+                        ? 'bg-[#168044] text-white shadow-[0_10px_24px_rgba(22,128,68,0.22)]'
                         : disabled
                           ? 'bg-slate-100 text-slate-300'
                           : 'border border-slate-200 bg-white text-slate-700'
@@ -252,7 +258,7 @@ const DateTimePickerModal = ({
                     onClick={() => onTimeSelect(time)}
                     className={`rounded-[12px] px-3 py-2.5 text-[11px] font-bold transition-all ${
                       selected
-                        ? 'bg-[#2e3c78] text-white'
+                        ? 'bg-[#168044] text-white'
                         : disabled
                           ? 'bg-slate-100 text-slate-300'
                           : 'border border-slate-200 bg-slate-50 text-slate-700'
@@ -268,7 +274,7 @@ const DateTimePickerModal = ({
           <button
             type="button"
             onClick={onApply}
-            className="mt-5 w-full rounded-[18px] bg-[#2e3c78] px-5 py-3.5 text-sm font-bold text-white shadow-[0_10px_26px_rgba(46,60,120,0.28)]"
+            className="mt-5 w-full rounded-[18px] bg-[#168044] px-5 py-3.5 text-sm font-bold text-white shadow-[0_10px_26px_rgba(22,128,68,0.22)]"
           >
             Apply Date & Time
           </button>
@@ -307,8 +313,10 @@ const SeatPreview = ({ blueprint }) => {
                       ? 'border border-rose-200 bg-rose-50'
                       : 'border border-slate-200 bg-white'
                     : 'bg-transparent'
-                }`}
-              />
+                } flex items-center justify-center text-[12px] font-semibold text-slate-500`}
+              >
+                {cell?.kind === 'seat' ? cell.label : null}
+              </div>
             ))}
           </div>
         ))}
@@ -317,11 +325,48 @@ const SeatPreview = ({ blueprint }) => {
   );
 };
 
+const formatPrice = (value) =>
+  `₹${Number(value || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+
+const plural = (count, word) => `${count} ${word}${Number(count) === 1 ? '' : 's'}`;
+
+const Stepper = ({ label, hint, value, unit, onChange, step = 1, max }) => (
+  <div className="flex items-center justify-between gap-3">
+    <div className="min-w-0">
+      <p className="text-[14px] font-semibold text-slate-900">{label}</p>
+      <p className="text-[12px] text-slate-500">{hint}</p>
+    </div>
+    <div className="flex shrink-0 items-center gap-1">
+      <button
+        type="button"
+        aria-label={`Less ${label.toLowerCase()}`}
+        disabled={value <= 0}
+        onClick={() => onChange(Math.max(0, value - step))}
+        className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-[#EEF7F1] text-[#168044] disabled:opacity-40"
+      >
+        <Minus size={16} />
+      </button>
+      <span className="w-16 text-center text-[14px] font-bold tabular-nums text-slate-900" aria-live="polite">
+        {value} {unit}
+      </span>
+      <button
+        type="button"
+        aria-label={`More ${label.toLowerCase()}`}
+        disabled={value >= max}
+        onClick={() => onChange(Math.min(max, value + step))}
+        className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-[#EEF7F1] text-[#168044] disabled:opacity-40"
+      >
+        <Plus size={16} />
+      </button>
+    </div>
+  </div>
+);
+
 const packageSuffix = (hours) => {
   const value = Number(hours || 0);
   if (value <= 1) return '/hr';
-  if (value <= 12) return `/${value}hr`;
-  return '/day';
+  if (value % 24 === 0) return value === 24 ? '/day' : `/${value / 24} days`;
+  return `/${value} hrs`;
 };
 
 const toRadians = (value) => (Number(value) * Math.PI) / 180;
@@ -469,6 +514,10 @@ const RentalVehicleDetail = () => {
   const [showQuoteForm, setShowQuoteForm] = useState(false);
   const [selectedPackageId, setSelectedPackageId] = useState('');
   const [selectionStep, setSelectionStep] = useState('package');
+  const [extraHours, setExtraHours] = useState(0);
+  const overtimeText = useRentalOvertimeText();
+  const [extraKm, setExtraKm] = useState(0);
+  const selectedCenter = location.state?.selectedCenter || storedDetail?.selectedCenter || null;
   const [serviceLocations, setServiceLocations] = useState([]);
   const [selectedServiceLocationId, setSelectedServiceLocationId] = useState('');
   const [locationsLoading, setLocationsLoading] = useState(false);
@@ -563,12 +612,12 @@ const RentalVehicleDetail = () => {
     try {
       window.sessionStorage.setItem(
         RENTAL_SELECTED_VEHICLE_STORAGE_KEY,
-        JSON.stringify({ vehicle, duration }),
+        JSON.stringify({ vehicle, duration, selectedCenter }),
       );
     } catch {
       // Ignore storage failures and continue rendering with route state only.
     }
-  }, [duration, vehicle]);
+  }, [duration, selectedCenter, vehicle]);
 
   if (!vehicle) {
     navigate(`${routePrefix}/rental`);
@@ -690,13 +739,48 @@ const RentalVehicleDetail = () => {
     [selectedServiceLocationId, serviceLocations, userCoordinates],
   );
 
+  const isBike =
+    String(vehicle.vehicleCategory || '').toLowerCase().includes('bike') ||
+    vehicle.blueprint?.templateKey === 'bike_1';
+
+  // Package with the lowest cost per hour, only worth pointing out when there is a choice.
+  const bestValueId = (() => {
+    const rated = pricingRows.filter((row) => Number(row.price) > 0 && Number(row.durationHours) > 0);
+    if (rated.length < 2) return '';
+    const best = rated.reduce((a, b) =>
+      Number(b.price) / Number(b.durationHours) < Number(a.price) / Number(a.durationHours) ? b : a,
+    );
+    return String(best.id);
+  })();
+
+  const estimate = {
+    base: Number(selectedPackage?.price || 0),
+    hours: extraHours * Number(selectedPackage?.extraHourPrice || 0),
+    km: extraKm * Number(selectedPackage?.extraKmPrice || 0),
+  };
+  const estimateTotal = estimate.base + estimate.hours + estimate.km;
+  const advanceAmount = getRentalAdvance(vehicle, estimate.base + estimate.hours);
+
+  const pickupCenter = selectedCenter?.name
+    ? selectedCenter
+    : selectedServiceLocation
+      ? {
+          name: selectedServiceLocation.pickupLabel || selectedServiceLocation.name,
+          address: selectedServiceLocation.address,
+          cityName: selectedServiceLocation.name,
+          distanceLabel: selectedServiceLocation.distanceLabel,
+          latitude: selectedServiceLocation.primaryPoint?.lat,
+          longitude: selectedServiceLocation.primaryPoint?.lng,
+        }
+      : null;
+
   const summaryBadges = useMemo(
     () => [
-      { icon: Users, label: `${vehicle.capacity || 0} seats` },
-      { icon: Luggage, label: `${vehicle.luggageCapacity || 0} bags` },
-      { icon: Fuel, label: vehicle.vehicleCategory || 'Vehicle' },
+      { icon: Users, label: plural(vehicle.capacity || 0, 'seat') },
+      { icon: Luggage, label: vehicle.luggageCapacity > 0 ? plural(vehicle.luggageCapacity, 'bag') : 'No luggage' },
+      { icon: isBike ? Bike : Fuel, label: vehicle.vehicleCategory || 'Vehicle' },
     ],
-    [vehicle],
+    [isBike, vehicle],
   );
 
   useEffect(() => {
@@ -740,7 +824,13 @@ const RentalVehicleDetail = () => {
         const [locationsResponse, storesResponse, coords] = await Promise.all([
           userService.getServiceLocations(),
           userService.getServiceStores(),
-          getCurrentCoordinates(),
+          // An unanswered location prompt must not block choosing a pickup point.
+          Promise.race([
+            getCurrentCoordinates(),
+            new Promise((resolve) => {
+              window.setTimeout(() => resolve(null), 9000);
+            }),
+          ]),
         ]);
 
         if (!mounted) return;
@@ -912,8 +1002,6 @@ const RentalVehicleDetail = () => {
                   return left.name.localeCompare(right.name);
                 });
 
-        setServiceLocations(options);
-
         const preSelectedCenterId = String(
           location.state?.selectedCenter?.id ||
           location.state?.selectedCenter?._id ||
@@ -930,8 +1018,23 @@ const RentalVehicleDetail = () => {
           );
           if (matchedOption) {
             autoSelectedId = matchedOption.id;
+
+            // Several centers can share a city: keep the one the customer picked.
+            const pickedPoint = matchedOption.pickupPoints?.find((p) => String(p.id) === preSelectedCenterId);
+            if (pickedPoint) {
+              matchedOption.pickupPoints = [
+                pickedPoint,
+                ...matchedOption.pickupPoints.filter((p) => p !== pickedPoint),
+              ];
+              matchedOption.pickupLabel = pickedPoint.name;
+              matchedOption.address = pickedPoint.address || matchedOption.name;
+              matchedOption.primaryPoint = pickedPoint.position;
+              matchedOption.latitude = pickedPoint.position.lat;
+              matchedOption.longitude = pickedPoint.position.lng;
+            }
           }
         }
+        setServiceLocations(options);
         setSelectedServiceLocationId(autoSelectedId);
       } catch (error) {
         if (!mounted) return;
@@ -1087,7 +1190,12 @@ const RentalVehicleDetail = () => {
         vehicle,
         duration,
         selectedPackage,
-        serviceLocation: selectedServiceLocation,
+        serviceLocation: {
+          ...selectedServiceLocation,
+          name: [selectedServiceLocation.pickupLabel, selectedServiceLocation.name]
+            .filter((value, index, list) => value && list.indexOf(value) === index)
+            .join(', '),
+        },
         userCoordinates,
       }),
     });
@@ -1095,7 +1203,7 @@ const RentalVehicleDetail = () => {
 
   return (
     <div className="min-h-screen bg-[linear-gradient(180deg,#F8FAFC_0%,#F3F4F6_38%,#EEF2F7_100%)] max-w-lg mx-auto font-sans pb-36 relative overflow-hidden">
-      <div className="absolute -top-16 right-[-40px] h-44 w-44 rounded-full bg-orange-100/60 blur-3xl pointer-events-none" />
+      <div className="absolute -top-16 right-[-40px] h-44 w-44 rounded-full bg-emerald-100/60 blur-3xl pointer-events-none" />
 
       <motion.header
         initial={{ opacity: 0, y: -10 }}
@@ -1105,7 +1213,7 @@ const RentalVehicleDetail = () => {
       >
         <div className="bg-white/85 backdrop-blur-2xl px-5 pt-12 pb-5 border-b border-white/40 shadow-[0_8px_32px_rgba(15,23,42,0.06)] relative overflow-hidden">
           {/* Subtle accent gradients */}
-          <div className="absolute top-0 right-0 h-32 w-32 rounded-full bg-orange-400/5 blur-[40px] pointer-events-none" />
+          <div className="absolute top-0 right-0 h-32 w-32 rounded-full bg-emerald-400/5 blur-[40px] pointer-events-none" />
           <div className="absolute top-0 left-0 h-24 w-24 rounded-full bg-blue-400/5 blur-[40px] pointer-events-none" />
 
           <div className="relative flex items-center justify-between gap-4">
@@ -1114,12 +1222,12 @@ const RentalVehicleDetail = () => {
                 whileHover={{ x: -2 }}
                 whileTap={{ scale: 0.92 }}
                 onClick={() => navigate(-1)}
-                className="w-10 h-10 rounded-2xl bg-slate-900 flex items-center justify-center shadow-[0_4px_12px_rgba(15,23,42,0.15)] shrink-0 group transition-all"
+                className="w-10 h-10 rounded-2xl bg-[#168044] flex items-center justify-center shadow-[0_4px_12px_rgba(15,23,42,0.15)] shrink-0 group transition-all"
               >
                 <ArrowLeft size={20} className="text-white group-hover:opacity-80 transition-opacity" strokeWidth={2.5} />
               </motion.button>
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500/60 leading-none mb-1.5">Vehicle Details</p>
+                <p className="text-[12px] font-medium text-slate-500 leading-none mb-1.5">Vehicle Details</p>
                 <h1 className="text-[22px] font-[900] tracking-tight text-slate-950 leading-none truncate max-w-[200px]">
                   {vehicle.name}
                 </h1>
@@ -1169,17 +1277,17 @@ const RentalVehicleDetail = () => {
                   <span className="text-[13px] font-bold text-slate-700">{vehicle.rating}</span>
                   <span className="text-[11px] font-bold text-slate-400">
                     {selectedPackage
-                      ? `- ${selectedPackage.includedKm} km included`
-                      : `- ${vehicle.kmLimit?.[duration] || 'Flexible km'} limit`}
+                      ? `· ${selectedPackage.includedKm} km included`
+                      : `· ${vehicle.kmLimit?.[duration] || 'Flexible km'} limit`}
                   </span>
                 </div>
               </div>
               <div className="text-right shrink-0">
-                <p className="text-[9px] font-bold text-slate-500 uppercase tracking-[0.12em]">
+                <p className="text-[12px] font-medium text-slate-500">
                   Rate
                 </p>
                 <p className="text-[24px] font-extrabold text-slate-950 leading-none">
-                  Rs.{selectedPackage?.price || vehicle.prices?.[duration] || 0}
+                  {formatPrice(selectedPackage?.price || vehicle.prices?.[duration])}
                 </p>
                 <p className="text-[11px] font-bold text-slate-400">
                   {selectedPackage
@@ -1231,7 +1339,7 @@ const RentalVehicleDetail = () => {
           transition={{ delay: 0.1 }}
           className="rounded-[20px] border border-white/80 bg-white/90 shadow-[0_4px_14px_rgba(15,23,42,0.05)] px-5 py-4 space-y-3"
         >
-          <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500/80">
+          <p className="text-[15px] font-bold text-slate-900">
             What's included
           </p>
           <div className="space-y-2">
@@ -1258,11 +1366,11 @@ const RentalVehicleDetail = () => {
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Tag size={14} className="text-slate-400" />
-              <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500/80">
-                Choose Hourly Rental
+              <p className="text-[15px] font-bold text-slate-900">
+                Choose a package
               </p>
             </div>
-            <span className="rounded-full bg-orange-50 px-3 py-1 text-[10px] font-bold text-orange-600">
+            <span className="rounded-full bg-[#E3F3E9] px-3 py-1 text-[12px] font-semibold text-[#0F6A37]">
               {selectionStep === 'package' ? 'Step 1 of 2' : 'Step 2 of 2'}
             </span>
           </div>
@@ -1278,22 +1386,30 @@ const RentalVehicleDetail = () => {
                   onClick={() => setSelectedPackageId(String(row.id))}
                   className={`w-full rounded-2xl border px-4 py-3 text-left transition-all ${
                     isSelected
-                      ? 'border-slate-900 bg-slate-900 text-white shadow-[0_10px_24px_rgba(15,23,42,0.16)]'
+                      ? 'border-[#168044] bg-[#168044] text-white'
                       : 'border-slate-100 bg-slate-50 hover:border-slate-200'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <p className={`text-sm font-bold ${isSelected ? 'text-white' : 'text-slate-900'}`}>
+                      <p className={`flex flex-wrap items-center gap-2 text-[15px] font-bold ${isSelected ? 'text-white' : 'text-slate-900'}`}>
                         {row.label}
+                        {String(row.id) === bestValueId ? (
+                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${isSelected ? 'bg-white text-[#0F6A37]' : 'bg-[#E3F3E9] text-[#0F6A37]'}`}>
+                            Best value
+                          </span>
+                        ) : null}
                       </p>
                       <p className={`text-[11px] font-semibold ${isSelected ? 'text-white/75' : 'text-slate-500'}`}>
-                        {row.durationHours} hours - {row.includedKm} km included
+                        {row.includedKm} km included
+                        {Number(row.durationHours) > 1
+                          ? ` · ${formatPrice(Number(row.price) / Number(row.durationHours))} per hour`
+                          : ''}
                       </p>
                     </div>
                     <div className="text-right">
                       <p className={`text-lg font-bold ${isSelected ? 'text-white' : 'text-slate-900'}`}>
-                        Rs.{row.price}
+                        {formatPrice(row.price)}
                       </p>
                       <p className={`text-[11px] font-semibold ${isSelected ? 'text-white/75' : 'text-slate-500'}`}>
                         {packageSuffix(row.durationHours)}
@@ -1301,13 +1417,90 @@ const RentalVehicleDetail = () => {
                     </div>
                   </div>
                   <div className={`mt-2 text-[11px] font-semibold ${isSelected ? 'text-white/80' : 'text-slate-500'}`}>
-                    Extra hour: Rs.{row.extraHourPrice || 0} - Extra km: Rs.{row.extraKmPrice || 0}
+                    Extra hour {formatPrice(row.extraHourPrice)} · Extra km {formatPrice(row.extraKmPrice)}
                   </div>
                 </button>
               );
             })}
           </div>
         </motion.div>
+
+        {selectedPackage ? (
+          <section className="rounded-[20px] border border-white/80 bg-white/90 shadow-[0_4px_14px_rgba(15,23,42,0.05)] px-5 py-4">
+            <h3 className="text-[15px] font-bold text-slate-900">Estimate your cost</h3>
+            <p className="mt-0.5 text-[13px] text-slate-500">Keeping it longer or going further? Add it here.</p>
+            <div className="mt-4 space-y-4">
+              <Stepper
+                label="Extra hours"
+                hint={`${formatPrice(selectedPackage.extraHourPrice)} per hour`}
+                value={extraHours}
+                unit="hr"
+                max={48}
+                onChange={setExtraHours}
+              />
+              <Stepper
+                label="Extra distance"
+                hint={`${formatPrice(selectedPackage.extraKmPrice)} per km after ${selectedPackage.includedKm || 0} km`}
+                value={extraKm}
+                unit="km"
+                step={10}
+                max={1000}
+                onChange={setExtraKm}
+              />
+            </div>
+            <dl className="mt-4 space-y-1.5 border-t border-slate-100 pt-3 text-[13px] text-slate-600">
+              <div className="flex justify-between gap-3">
+                <dt>{selectedPackage.label} package</dt>
+                <dd className="tabular-nums">{formatPrice(estimate.base)}</dd>
+              </div>
+              {extraHours > 0 ? (
+                <div className="flex justify-between gap-3">
+                  <dt>{plural(extraHours, 'extra hour')}</dt>
+                  <dd className="tabular-nums">{formatPrice(estimate.hours)}</dd>
+                </div>
+              ) : null}
+              {extraKm > 0 ? (
+                <div className="flex justify-between gap-3">
+                  <dt>{extraKm} extra km</dt>
+                  <dd className="tabular-nums">{formatPrice(estimate.km)}</dd>
+                </div>
+              ) : null}
+              <div className="flex items-baseline justify-between gap-3 pt-1 text-slate-900">
+                <dt className="text-[14px] font-bold">Estimated total</dt>
+                <dd className="text-[20px] font-bold tabular-nums">{formatPrice(estimateTotal)}</dd>
+              </div>
+            </dl>
+            <p className="mt-2 text-[12px] text-slate-500">Only an estimate. It does not change your booking.</p>
+          </section>
+        ) : null}
+
+        {selectionStep === 'package' && pickupCenter ? (
+          <section className="rounded-[20px] border border-white/80 bg-white/90 shadow-[0_4px_14px_rgba(15,23,42,0.05)] px-5 py-4">
+            <h3 className="text-[15px] font-bold text-slate-900">Pickup center</h3>
+            <div className="mt-3 flex items-start gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#EEF7F1] text-[#168044]">
+                <MapPin size={18} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[14px] font-bold capitalize text-slate-900">{pickupCenter.name}</p>
+                <p className="mt-0.5 text-[13px] leading-snug text-slate-500">
+                  {pickupCenter.address || pickupCenter.cityName || 'Address not added'}
+                  {pickupCenter.distanceLabel ? ` · ${pickupCenter.distanceLabel}` : ''}
+                </p>
+              </div>
+              {pickupCenter.latitude && pickupCenter.longitude ? (
+                <a
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${pickupCenter.latitude},${pickupCenter.longitude}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-[14px] bg-[#EEF7F1] px-3 text-[13px] font-semibold text-[#0F6A37]"
+                >
+                  <Navigation size={15} /> Directions
+                </a>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
 
         <AnimatePresence mode="wait">
           {selectionStep === 'location' ? (
@@ -1320,7 +1513,7 @@ const RentalVehicleDetail = () => {
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500/80">
+                  <p className="text-[15px] font-bold text-slate-900">
                     Available Service Locations
                   </p>
                   <p className="mt-1 text-[13px] font-bold text-slate-700">
@@ -1364,7 +1557,7 @@ const RentalVehicleDetail = () => {
                   <div className="overflow-hidden rounded-[22px] border border-slate-100 bg-slate-50">
                     <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-white/80 px-4 py-3">
                       <div>
-                        <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500/80">
+                        <p className="text-[15px] font-bold text-slate-900">
                           Pickup Map
                         </p>
                         <p className="mt-0.5 text-[12px] font-bold text-slate-600">
@@ -1500,38 +1693,57 @@ const RentalVehicleDetail = () => {
           ) : null}
         </AnimatePresence>
 
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.14 }}
-          className="rounded-[20px] border border-white/80 bg-white/90 shadow-[0_4px_14px_rgba(15,23,42,0.05)] px-5 py-4 space-y-3"
-        >
-          <p className="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">
-            Seats Layout
-          </p>
-          <SeatPreview blueprint={vehicle.blueprint} />
-        </motion.div>
+        {!isBike && vehicle.blueprint?.lowerDeck?.length ? (
+          <section className="rounded-[20px] border border-white/80 bg-white/90 shadow-[0_4px_14px_rgba(15,23,42,0.05)] px-5 py-4 space-y-3">
+            <h3 className="text-[15px] font-bold text-slate-900">Seat layout</h3>
+            <SeatPreview blueprint={vehicle.blueprint} />
+          </section>
+        ) : null}
 
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.16 }}
-          className="flex items-center gap-3 rounded-[16px] border border-white/80 bg-white/90 px-4 py-3.5 shadow-[0_4px_14px_rgba(15,23,42,0.04)]"
-        >
-          <div className="w-8 h-8 rounded-[10px] bg-slate-50 flex items-center justify-center shrink-0">
-            <Shield size={15} className="text-slate-400" strokeWidth={2} />
-          </div>
-          <p className="text-[11px] font-bold text-slate-400 leading-relaxed">
-            Valid driving license required. Refundable security deposit collected at booking.
-          </p>
-        </motion.div>
+        <section className="rounded-[20px] border border-white/80 bg-white/90 shadow-[0_4px_14px_rgba(15,23,42,0.05)] px-5 py-4">
+          <h3 className="text-[15px] font-bold text-slate-900">Before you book</h3>
+          <ul className="mt-3 space-y-3">
+            {[
+              {
+                icon: FileText,
+                title: 'Driving license and Aadhaar card',
+                text: 'You will upload a photo of both while booking.',
+              },
+              {
+                icon: Wallet,
+                title: advanceAmount > 0 ? `Pay ${formatPrice(advanceAmount)} in advance` : 'No advance payment',
+                text:
+                  advanceAmount > 0
+                    ? vehicle.advancePayment?.notes || 'The remaining rent is paid at pickup.'
+                    : 'Pay the rent by QR code now, or in cash at pickup.',
+              },
+              {
+                icon: Clock,
+                title: 'Late return or extra distance',
+                text: selectedPackage
+                  ? `${overtimeText ? `${overtimeText} after your booked time ends. ` : ''}${formatPrice(selectedPackage.extraKmPrice)} per extra km.`
+                  : 'Charged at the package rate.',
+              },
+            ].map(({ icon: Icon, title, text }) => (
+              <li key={title} className="flex items-start gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#EEF7F1] text-[#168044]">
+                  <Icon size={16} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[14px] font-semibold text-slate-900">{title}</span>
+                  <span className="mt-0.5 block text-[13px] leading-snug text-slate-500">{text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         <motion.button
           whileTap={{ scale: 0.98 }}
           onClick={() => setShowQuoteForm((current) => !current)}
           className="w-full rounded-[18px] border border-slate-200 bg-white px-5 py-4 text-[14px] font-black text-slate-900 shadow-[0_8px_24px_rgba(15,23,42,0.08)]"
         >
-          Request Custom Quote
+          Ask for a custom price
         </motion.button>
 
         <AnimatePresence>
@@ -1544,8 +1756,8 @@ const RentalVehicleDetail = () => {
             >
               <div className="flex items-center gap-2">
                 <ImageIcon size={15} className="text-slate-400" />
-                <p className="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">
-                  Custom Quote Request
+                <p className="text-[15px] font-bold text-slate-900">
+                  Custom price request
                 </p>
               </div>
               <p className="text-[12px] font-semibold text-slate-500">
@@ -1553,7 +1765,7 @@ const RentalVehicleDetail = () => {
               </p>
               <div className="grid gap-4">
                 <div className="space-y-2">
-                  <label className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">
+                  <label className="text-[13px] font-medium text-slate-500">
                     Hours needed
                   </label>
                   <input
@@ -1571,7 +1783,7 @@ const RentalVehicleDetail = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">
+                  <label className="text-[13px] font-medium text-slate-500">
                     Start date and time
                   </label>
                   <button
@@ -1584,7 +1796,7 @@ const RentalVehicleDetail = () => {
                         <Calendar size={18} />
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">
+                        <span className="block text-[13px] font-medium text-slate-500">
                           Tap to choose
                         </span>
                         <span className="mt-1 block truncate text-sm font-bold text-slate-800">
@@ -1595,7 +1807,7 @@ const RentalVehicleDetail = () => {
                   </button>
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">
+                  <label className="text-[13px] font-medium text-slate-500">
                     End date and time
                   </label>
                   <button
@@ -1608,7 +1820,7 @@ const RentalVehicleDetail = () => {
                         <Clock size={18} />
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">
+                        <span className="block text-[13px] font-medium text-slate-500">
                           Tap to choose
                         </span>
                         <span className="mt-1 block truncate text-sm font-bold text-slate-800">
@@ -1622,7 +1834,7 @@ const RentalVehicleDetail = () => {
                   type="button"
                   onClick={submitQuote}
                   disabled={submittingQuote}
-                  className="w-full rounded-[16px] bg-[#2e3c78] px-5 py-3 text-sm font-black text-white disabled:opacity-60"
+                  className="w-full rounded-[16px] bg-[#168044] px-5 py-3 text-sm font-black text-white disabled:opacity-60"
                 >
                   {submittingQuote ? 'Sending Request...' : 'Send To Admin For Review'}
                 </button>
@@ -1659,10 +1871,10 @@ const RentalVehicleDetail = () => {
             !selectedPackage ||
             (selectionStep === 'location' && (locationsLoading || !selectedServiceLocation))
               ? 'bg-slate-300'
-              : 'bg-slate-900'
+              : 'bg-[#168044] hover:bg-[#0F6A37]'
           }`}
         >
-          {selectionStep === 'package' ? 'Proceed to Service Location' : 'Select Date & Time'}
+          {selectionStep === 'package' ? 'Choose pickup point' : 'Choose date and time'}
           <ChevronRight size={17} strokeWidth={3} className="opacity-50" />
         </motion.button>
       </div>

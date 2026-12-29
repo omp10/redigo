@@ -106,6 +106,44 @@ export const validateGatewayConfiguration = (gatewayKey, gatewayValue = {}) => {
   return normalized;
 };
 
+// Static UPI QR managed by the admin. It works alongside the online gateway, not instead of it.
+const normalizeUpiQrSettings = (value = {}) => {
+  const normalized = {
+    enabled: normalizeEnabled(value?.enabled),
+    image: normalizeString(value?.image),
+    upi_id: normalizeString(value?.upi_id),
+    payee_name: normalizeString(value?.payee_name),
+  };
+
+  if (normalized.image && !/^(https?:\/\/|data:image\/)/i.test(normalized.image)) {
+    throw new ApiError(400, 'QR code must be an image');
+  }
+  if (normalized.upi_id && !/^[\w.-]+@[\w.-]+$/.test(normalized.upi_id)) {
+    throw new ApiError(400, 'Enter a valid UPI ID, for example name@bank');
+  }
+  if (normalized.enabled === '1' && !normalized.image) {
+    throw new ApiError(400, 'Upload a QR code before turning on UPI QR payment');
+  }
+
+  return normalized;
+};
+
+export const getPublicUpiQr = async () => {
+  const settings = await ensureThirdPartySettings();
+  const upiQr = settings?.payment?.upi_qr || {};
+
+  if (normalizeEnabled(upiQr.enabled) !== '1' || !normalizeString(upiQr.image)) {
+    return { enabled: false };
+  }
+
+  return {
+    enabled: true,
+    image: normalizeString(upiQr.image),
+    upiId: normalizeString(upiQr.upi_id),
+    payeeName: normalizeString(upiQr.payee_name),
+  };
+};
+
 export const normalizePaymentSettingsPayload = (currentPaymentSettings = {}, payload = {}) => {
   const merged = {
     ...currentPaymentSettings,
@@ -114,6 +152,10 @@ export const normalizePaymentSettingsPayload = (currentPaymentSettings = {}, pay
 
   for (const gatewayKey of Object.keys(PAYMENT_GATEWAY_SPECS)) {
     merged[gatewayKey] = validateGatewayConfiguration(gatewayKey, merged[gatewayKey] || {});
+  }
+
+  if (merged.upi_qr) {
+    merged.upi_qr = normalizeUpiQrSettings(merged.upi_qr);
   }
 
   const enabledGatewayKeys = Object.keys(PAYMENT_GATEWAY_SPECS).filter(

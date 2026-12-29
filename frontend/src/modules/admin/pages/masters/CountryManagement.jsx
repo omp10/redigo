@@ -59,7 +59,7 @@ const CountryManagement = () => {
         {/* Breadcrumb & Title */}
         <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
            <div>
-              <h1 className="text-2xl font-black text-slate-800 uppercase tracking-tight">Countries</h1>
+              <h1 className="text-2xl font-black text-slate-800 tracking-tight">Countries</h1>
               <div className="flex items-center gap-1.5 text-[12px] font-bold text-slate-400 mt-1">
                  <span>App Settings</span>
                  <ChevronRight size={14} />
@@ -77,7 +77,7 @@ const CountryManagement = () => {
                   className="pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-[14px] w-64 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all"
                  />
               </div>
-              <button className="flex items-center gap-2 bg-[#2563EB] text-white px-5 py-2.5 rounded-xl text-[13px] font-black shadow-lg shadow-blue-500/20 hover:bg-blue-700 transition-all active:scale-95">
+              <button className="flex items-center gap-2 bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-[13px] font-black shadow-lg hover:bg-indigo-700 transition-all active:scale-95">
                  <Plus size={18} />
                  Add Country
               </button>

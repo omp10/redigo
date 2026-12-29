@@ -105,7 +105,7 @@ const RentalKYC = () => {
 
   return (
     <div className="min-h-[100vh] bg-[linear-gradient(180deg,#F8FAFC_0%,#F3F4F6_38%,#EEF2F7_100%)] max-w-lg mx-auto font-sans pb-32 relative overflow-y-auto no-scrollbar">
-      <div className="absolute -top-16 right-[-40px] h-44 w-44 rounded-full bg-orange-100/60 blur-3xl pointer-events-none" />
+      <div className="absolute -top-16 right-[-40px] h-44 w-44 rounded-full bg-emerald-100/60 blur-3xl pointer-events-none" />
 
       <motion.header
         initial={{ opacity: 0, y: -10 }}
@@ -115,7 +115,7 @@ const RentalKYC = () => {
       >
         <div className="bg-white/85 backdrop-blur-2xl px-5 pt-12 pb-5 border-b border-white/40 shadow-[0_8px_32px_rgba(15,23,42,0.06)] relative overflow-hidden">
           {/* Subtle accent gradients */}
-          <div className="absolute top-0 right-0 h-32 w-32 rounded-full bg-orange-400/5 blur-[40px] pointer-events-none" />
+          <div className="absolute top-0 right-0 h-32 w-32 rounded-full bg-emerald-400/5 blur-[40px] pointer-events-none" />
           <div className="absolute top-0 left-0 h-24 w-24 rounded-full bg-blue-400/5 blur-[40px] pointer-events-none" />
 
           <div className="relative flex items-center justify-between gap-4">
@@ -124,14 +124,14 @@ const RentalKYC = () => {
                 whileHover={{ x: -2 }}
                 whileTap={{ scale: 0.92 }}
                 onClick={() => navigate(-1)}
-                className="w-10 h-10 rounded-2xl bg-slate-900 flex items-center justify-center shadow-[0_4px_12px_rgba(15,23,42,0.15)] shrink-0 group transition-all"
+                className="w-10 h-10 rounded-2xl bg-[#168044] flex items-center justify-center shadow-[0_4px_12px_rgba(15,23,42,0.15)] shrink-0 group transition-all"
               >
                 <ArrowLeft size={20} className="text-white group-hover:opacity-80 transition-opacity" strokeWidth={2.5} />
               </motion.button>
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500/60 leading-none mb-1.5">Step 4 of 5 · KYC Verification</p>
+                <p className="text-[13px] font-semibold text-slate-600 leading-none mb-1.5">Step 4 of 5 · Documents</p>
                 <h1 className="text-[22px] font-[900] tracking-tight text-slate-950 leading-none truncate max-w-[200px]">
-                  Identity Documents
+                  Your documents
                 </h1>
               </div>
             </div>
@@ -147,7 +147,7 @@ const RentalKYC = () => {
             <ShieldCheck size={15} className="text-blue-500" strokeWidth={2} />
           </div>
           <p className="text-[12px] font-bold text-slate-500 leading-relaxed">
-            Upload clear photos of your valid Driving License and Aadhaar Card. This is a one-time verification.
+            Upload clear photos of your valid Driving License and Aadhaar Card.
           </p>
         </motion.div>
 
@@ -157,8 +157,8 @@ const RentalKYC = () => {
             <div className="w-14 h-14 rounded-full bg-emerald-50 flex items-center justify-center">
               <CheckCircle2 size={28} className="text-emerald-500" strokeWidth={2} />
             </div>
-            <p className="text-[15px] font-bold text-slate-900">KYC Verified</p>
-            <p className="text-[12px] font-medium text-slate-400">Your documents are on file.</p>
+            <p className="text-[15px] font-bold text-slate-900">Documents uploaded</p>
+            <p className="text-[12px] font-medium text-slate-400">The admin will check them before approving your booking.</p>
           </motion.div>
         ) : (
           <div className="space-y-4">
@@ -229,7 +229,7 @@ const RentalKYC = () => {
           {(dlPreview && aadhaarPreview && !done) || ((dlImage || aadhaarImage) && !done) ? (
             <motion.button initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
               whileTap={{ scale: 0.97 }} onClick={handleUpload} disabled={uploading}
-              className="w-full bg-blue-600 text-white py-3.5 rounded-[16px] text-[13px] font-bold flex items-center justify-center gap-2 shadow-[0_6px_16px_rgba(37,99,235,0.25)]">
+              className="w-full bg-[#168044] text-white py-3.5 rounded-[16px] text-[13px] font-bold flex items-center justify-center gap-2 shadow-[0_6px_16px_rgba(22,128,68,0.2)]">
               {uploading ? (
                 <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
@@ -255,8 +255,8 @@ const RentalKYC = () => {
               },
             },
           })}
-          className={`pointer-events-auto w-full py-4 rounded-[18px] text-[15px] font-bold text-white shadow-[0_8px_24px_rgba(15,23,42,0.18)] flex items-center justify-center gap-2 transition-all ${done ? 'bg-slate-900' : 'bg-slate-300'}`}>
-          Continue to Deposit <ChevronRight size={17} strokeWidth={2.5} className="opacity-50" />
+          className={`pointer-events-auto w-full py-4 rounded-[18px] text-[15px] font-bold text-white shadow-[0_8px_24px_rgba(15,23,42,0.18)] flex items-center justify-center gap-2 transition-all ${done ? 'bg-[#168044]' : 'bg-slate-300'}`}>
+          Continue <ChevronRight size={17} strokeWidth={2.5} className="opacity-50" />
         </motion.button>
       </div>
     </div>

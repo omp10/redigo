@@ -87,7 +87,7 @@ const FleetFinanceReport = () => {
       {/* Breadcrumbs & Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
         <div>
-          <h1 className="text-2xl font-black text-gray-900 tracking-tight uppercase mb-2">Fleet Finance Report</h1>
+          <h1 className="text-2xl font-black text-gray-900 tracking-tight mb-2">Fleet Finance Report</h1>
           <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 uppercase tracking-widest">
             <span className="hover:text-primary cursor-pointer transition-colors">fleet_report</span>
             <ChevronRight size={12} strokeWidth={4} />

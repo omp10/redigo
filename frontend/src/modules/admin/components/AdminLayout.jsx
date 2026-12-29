@@ -7,6 +7,7 @@ import { getSupportConversations, markSupportMessagesRead } from '../../shared/c
 import { adminService } from '../services/adminService';
 import { hasAdminPermission } from '../constants/adminAccess';
 import toast from 'react-hot-toast';
+import brandMark from '../../../assets/redigologo.png';
 import {
   BarChart3,
   Bell,
@@ -14,7 +15,6 @@ import {
   Car,
   Bus,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   Clock,
   FileText,
@@ -25,8 +25,10 @@ import {
   LogOut,
   MapPin,
   MessageCircle,
+  Menu,
   Monitor,
   Package,
+  PanelLeft,
   Plane,
   PlusCircle,
   Search,
@@ -42,7 +44,6 @@ import {
   UserCog,
   Users,
   Wallet,
-  Zap,
 } from 'lucide-react';
 
 const ADMIN_MODE = 'admin';
@@ -273,9 +274,9 @@ const SidebarBadge = ({ count, isActive = false }) => {
     <motion.span
       initial={{ scale: 0.5, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
-      className={`ml-auto inline-flex min-w-[1.4rem] h-5 items-center justify-center rounded-full px-1.5 text-[9.5px] font-black tracking-tighter transition-colors duration-300 ${isActive
+      className={`ml-auto inline-flex min-w-[1.4rem] h-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold transition-colors ${isActive
         ? 'bg-white/20 text-white'
-        : 'bg-orange-500 text-white shadow-[0_2px_10px_rgba(249,115,22,0.4)]'
+        : 'bg-orange-600 text-white'
         }`}
     >
       {count > 99 ? '99+' : count}
@@ -302,8 +303,9 @@ const SidebarItem = ({ icon, label, path, isCollapsed, sidebarTextColor, unreadC
   <NavLink
     to={path}
     end
+    title={isCollapsed ? label : undefined}
     className={({ isActive }) =>
-      `group relative flex items-center gap-3.5 px-4 py-2 rounded-xl transition-all duration-200 ${isActive ? 'text-white bg-white/10' : 'hover:bg-white/5'
+      `group relative flex min-h-10 items-center gap-3 rounded-[10px] px-3 py-2 transition-colors ${isCollapsed ? 'justify-center' : ''} ${isActive ? 'bg-[#168044] text-white' : 'hover:bg-white/[0.07]'
       }`
     }
     style={({ isActive }) => ({
@@ -314,11 +316,11 @@ const SidebarItem = ({ icon, label, path, isCollapsed, sidebarTextColor, unreadC
       <>
         {React.createElement(icon, {
           size: 18,
-          strokeWidth: isActive ? 2.5 : 2,
-          className: `shrink-0 transition-all duration-300 ${isActive ? 'opacity-100' : 'opacity-40 group-hover:opacity-100'}`
+          strokeWidth: 2,
+          className: `shrink-0 ${isActive ? 'opacity-100' : 'opacity-70 group-hover:opacity-100'}`
         })}
         {!isCollapsed && (
-          <span className={`min-w-0 flex-1 text-[13px] tracking-tight transition-all duration-200 ${isActive ? 'font-bold' : 'font-medium opacity-60 group-hover:opacity-100'}`}>
+          <span className={`min-w-0 flex-1 truncate text-[14px] ${isActive ? 'font-semibold' : 'font-medium opacity-80 group-hover:opacity-100'}`}>
             {label}
           </span>
         )}
@@ -369,21 +371,21 @@ const SidebarGroup = ({
       <button
         type="button"
         onClick={toggleGroup}
-        className={`group relative w-full flex items-center justify-between px-4 py-2 rounded-xl transition-all duration-200 ${isActive || isExpanded ? 'text-white' : 'hover:bg-white/5'
-          }`}
+        aria-expanded={isExpanded}
+        title={isCollapsed ? label : undefined}
+        className={`group relative flex min-h-10 w-full items-center rounded-[10px] px-3 py-2 transition-colors hover:bg-white/[0.07] ${isCollapsed ? 'justify-center' : 'justify-between'}`}
         style={{
           color: (isActive || isExpanded) ? '#FFFFFF' : sidebarTextColor,
-          backgroundColor: (isActive || isExpanded) ? 'rgba(255, 255, 255, 0.05)' : 'transparent',
         }}
       >
-        <div className="flex min-w-0 items-center gap-3.5">
+        <div className="flex min-w-0 items-center gap-3">
           {React.createElement(icon, {
             size: 18,
-            strokeWidth: (isActive || isExpanded) ? 2.5 : 2,
-            className: `shrink-0 transition-all duration-300 ${(isActive || isExpanded) ? 'opacity-100' : 'opacity-90 group-hover:opacity-100'}`,
+            strokeWidth: 2,
+            className: `shrink-0 ${(isActive || isExpanded) ? 'opacity-100' : 'opacity-70 group-hover:opacity-100'}`,
           })}
           {!isCollapsed && (
-            <span className={`truncate text-[13px] tracking-tight transition-all duration-200 ${(isActive || isExpanded) ? 'font-bold' : 'font-medium opacity-95 group-hover:opacity-100'}`}>
+            <span className={`truncate text-[14px] ${(isActive || isExpanded) ? 'font-semibold' : 'font-medium opacity-80 group-hover:opacity-100'}`}>
               {label}
             </span>
           )}
@@ -392,8 +394,8 @@ const SidebarGroup = ({
           <div className="ml-3 flex items-center gap-2">
             <SidebarBadge count={unreadCount} isActive={isActive || isExpanded} />
             <ChevronRight
-              size={12}
-              className={`text-white transition-transform duration-300 ease-out ${(isActive || isExpanded) ? 'opacity-100' : 'opacity-95'} ${isExpanded ? 'rotate-90' : ''}`}
+              size={15}
+              className={`text-white transition-transform duration-200 ${(isActive || isExpanded) ? 'opacity-90' : 'opacity-50'} ${isExpanded ? 'rotate-90' : ''}`}
             />
           </div>
         )}
@@ -408,7 +410,7 @@ const SidebarGroup = ({
             transition={{ duration: 0.2, ease: 'linear' }}
             className="overflow-hidden"
           >
-            <div className="pl-11 pr-2 py-0.5 space-y-0.5">
+            <div className="my-1 ml-[21px] space-y-0.5 border-l border-white/15 pl-3">
               {subItems.map((item) =>
                 item.subItems ? (
                   <NestedGroup
@@ -429,7 +431,7 @@ const SidebarGroup = ({
                     to={item.path}
                     end
                     className={({ isActive: childActive }) =>
-                      `group flex items-center gap-3 px-3 py-1.5 rounded-lg text-[12.5px] transition-all duration-200 ${childActive ? 'text-white bg-white/5' : 'hover:text-white'
+                      `group flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] transition-colors ${childActive ? 'bg-[#168044] text-white' : 'hover:bg-white/[0.07]'
                       }`
                     }
                     style={({ isActive: childActive }) => ({
@@ -438,7 +440,7 @@ const SidebarGroup = ({
                   >
                     {({ isActive: childActive }) => (
                       <>
-                        <span className={`min-w-0 flex-1 transition-all duration-200 ${childActive ? 'font-bold' : 'font-medium opacity-50 group-hover:opacity-100'}`}>{item.label}</span>
+                        <span className={`min-w-0 flex-1 ${childActive ? 'font-semibold' : 'font-medium opacity-75 group-hover:opacity-100'}`}>{item.label}</span>
                         <SidebarBadge count={getSidebarItemCount(item, unreadCountsByPath)} isActive={childActive} />
                       </>
                     )}
@@ -491,22 +493,19 @@ const NestedGroup = ({
       <button
         type="button"
         onClick={toggleGroup}
-        className={`group w-full flex items-center justify-between px-3 py-1.5 rounded-lg transition-all duration-200 ${isActive || isExpanded ? 'text-white' : 'hover:text-slate-200'
-          }`}
+        className={`group w-full flex items-center justify-between rounded-lg px-3 py-2 transition-colors hover:bg-white/[0.07]`}
         style={{
           color: (isActive || isExpanded) ? '#FFFFFF' : sidebarTextColor,
-          backgroundColor: (isActive || isExpanded) ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
         }}
       >
-        <span className={`flex min-w-0 items-center gap-3 text-[12.5px] transition-all duration-200 ${(isActive || isExpanded) ? 'font-bold' : 'font-medium opacity-95 group-hover:opacity-100'}`}>
-          <div className={`h-1 w-1 shrink-0 rounded-full transition-all duration-300 ${isActive || isExpanded ? 'bg-indigo-400 scale-125' : 'bg-slate-600'}`} />
+        <span className={`flex min-w-0 items-center text-[13px] ${(isActive || isExpanded) ? 'font-semibold' : 'font-medium opacity-75 group-hover:opacity-100'}`}>
           <span className="truncate">{label}</span>
         </span>
         <span className="ml-3 flex items-center gap-2">
           <SidebarBadge count={unreadCount} isActive={isActive || isExpanded} />
           <ChevronRight
-            size={12}
-            className={`text-white transition-transform duration-300 ease-out ${(isActive || isExpanded) ? 'opacity-100' : 'opacity-95'} ${isExpanded ? 'rotate-90' : ''}`}
+            size={14}
+            className={`text-white transition-transform duration-200 ${(isActive || isExpanded) ? 'opacity-90' : 'opacity-50'} ${isExpanded ? 'rotate-90' : ''}`}
           />
         </span>
       </button>
@@ -520,25 +519,24 @@ const NestedGroup = ({
             transition={{ duration: 0.25, ease: 'easeInOut' }}
             className="overflow-hidden"
           >
-            <div className="pl-4 py-0.5 space-y-1 border-l border-white/5 ml-3">
+            <div className="my-1 ml-3 space-y-0.5 border-l border-white/15 pl-2">
               {subItems.map((item) => (
                 <NavLink
                   key={item.path}
                   to={item.path}
                   end
                   className={({ isActive: childActive }) =>
-                    `group flex items-center gap-3 px-3 py-1.5 rounded-lg text-[12px] transition-all duration-200 ${childActive ? 'text-white' : 'hover:text-slate-300'
+                    `group flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] transition-colors ${childActive ? 'text-white' : 'hover:bg-white/[0.07]'
                     }`
                   }
                   style={({ isActive: childActive }) => ({
                     color: childActive ? '#FFFFFF' : sidebarTextColor,
-                    backgroundColor: childActive ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
+                    backgroundColor: childActive ? '#168044' : undefined,
                   })}
                 >
                   {({ isActive: childActive }) => (
                     <>
-                      <div className={`h-0.5 w-0.5 shrink-0 rounded-full transition-all duration-300 ${childActive ? 'bg-indigo-400 scale-150' : 'bg-slate-700'}`} />
-                      <span className={`min-w-0 flex-1 transition-all duration-200 ${childActive ? 'font-bold' : 'font-medium opacity-70 group-hover:opacity-100'}`}>{item.label}</span>
+                      <span className={`min-w-0 flex-1 ${childActive ? 'font-semibold' : 'font-medium opacity-75 group-hover:opacity-100'}`}>{item.label}</span>
                       <SidebarBadge count={getSidebarItemCount(item, unreadCountsByPath)} isActive={childActive} />
                     </>
                   )}
@@ -557,8 +555,8 @@ const ModeSwitcher = ({ mode, setMode }) => {
   const dropdownRef = useRef(null);
 
   const options = [
-    { id: ADMIN_MODE, label: 'Admin Terminal', subtitle: 'Platform Core', icon: Monitor },
-    { id: OWNER_MODE, label: 'Fleet Console', subtitle: 'Owner Ops', icon: Briefcase },
+    { id: ADMIN_MODE, label: 'Admin panel', subtitle: 'Full platform', icon: Monitor },
+    { id: OWNER_MODE, label: 'Owner panel', subtitle: 'Fleet and owners', icon: Briefcase },
   ];
 
   const active = options.find((o) => o.id === mode) || options[0];
@@ -576,16 +574,12 @@ const ModeSwitcher = ({ mode, setMode }) => {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm transition-all hover:border-slate-900 active:scale-[0.98]"
+        aria-expanded={isOpen}
+        className="flex h-10 items-center gap-2 rounded-[10px] border border-slate-200 bg-white px-3 text-slate-700 transition-colors hover:bg-slate-50"
       >
-        <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-slate-900 text-white shadow-lg shadow-slate-900/10">
-          {active.id === ADMIN_MODE ? <Monitor size={14} strokeWidth={2.5} /> : <Briefcase size={14} strokeWidth={2.5} />}
-        </div>
-        <div className="text-left hidden sm:block">
-          <p className="text-[11px] font-black text-slate-900 leading-tight uppercase tracking-tight">{active.label}</p>
-          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{active.subtitle}</p>
-        </div>
-        <ChevronDown size={14} className={`text-slate-300 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+        {React.createElement(active.icon, { size: 17, strokeWidth: 2 })}
+        <span className="hidden text-[14px] font-semibold md:block">{active.label}</span>
+        <ChevronDown size={15} className={`text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       <AnimatePresence>
@@ -594,11 +588,8 @@ const ModeSwitcher = ({ mode, setMode }) => {
             initial={{ opacity: 0, y: 10, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
-            className="absolute right-0 top-full z-50 mt-4 w-60 overflow-hidden rounded-[2rem] border border-slate-200 bg-white p-2.5 shadow-2xl"
+            className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"
           >
-            <div className="px-4 py-3 border-b border-slate-50 mb-1.5">
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Switch Workspace</p>
-            </div>
             {options.map((option) => {
               const selected = option.id === mode;
               return (
@@ -609,13 +600,13 @@ const ModeSwitcher = ({ mode, setMode }) => {
                     setMode(option.id);
                     setIsOpen(false);
                   }}
-                  className={`flex w-full items-center gap-3.5 rounded-2xl px-4 py-3.5 text-left transition-all ${selected ? 'bg-slate-900 text-white shadow-xl shadow-slate-900/10' : 'hover:bg-slate-50 text-slate-600'
+                  className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${selected ? 'bg-indigo-50' : 'hover:bg-slate-50'
                     }`}
                 >
-                  <div className={`h-1.5 w-1.5 rounded-full ${selected ? 'bg-white' : 'bg-slate-300'}`} />
+                  <div className={`h-1.5 w-1.5 rounded-full ${selected ? 'bg-indigo-600' : 'bg-slate-300'}`} />
                   <div>
-                    <p className={`text-[12px] font-black tracking-tight ${selected ? 'text-white' : 'text-slate-900'}`}>{option.label}</p>
-                    <p className={`text-[9px] font-bold uppercase tracking-widest mt-1.5 ${selected ? 'text-slate-400' : 'text-slate-400'}`}>{option.subtitle}</p>
+                    <p className={`text-[14px] font-semibold ${selected ? 'text-indigo-800' : 'text-slate-900'}`}>{option.label}</p>
+                    <p className={`mt-0.5 text-[12px] font-medium text-slate-500`}>{option.subtitle}</p>
                   </div>
                 </button>
               );
@@ -631,9 +622,10 @@ const AdminLayout = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { settings } = useSettings();
+  const brandLogo = settings.general?.logo || settings.customization?.logo || brandMark;
   const adminThemeColor = normalizeHexColor(settings.customization?.admin_theme_color, '#405189');
   const sidebarTextColor = normalizeHexColor(settings.customization?.sidebar_text_color, '#CBD5E1');
-  const [isSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isCollapsed, setCollapsed] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -647,6 +639,7 @@ const AdminLayout = () => {
   const [bookingsFeed, setBookingsFeed] = useState([]);
   const [chatNotifications, setChatNotifications] = useState([]);
   const [chatUnreadCount, setChatUnreadCount] = useState(0);
+  const [pendingRentalCount, setPendingRentalCount] = useState(0);
   const [rideRequestUnreadTotal, setRideRequestUnreadTotal] = useState(0);
   const [bookingUnreadTotal, setBookingUnreadTotal] = useState(0);
   const [rideRequestPage, setRideRequestPage] = useState(1);
@@ -1092,8 +1085,9 @@ const AdminLayout = () => {
       '/admin/trips': rideRequestUnreadCount,
       '/admin/owners/bookings': bookingUnreadCount,
       '/admin/chat': effectiveChatUnreadCount,
+      '/admin/pricing/rental-requests': pendingRentalCount,
     }),
-    [bookingUnreadCount, effectiveChatUnreadCount, rideRequestUnreadCount],
+    [bookingUnreadCount, effectiveChatUnreadCount, pendingRentalCount, rideRequestUnreadCount],
   );
   const pageTitle = resolvePageTitle(location.pathname, sidebarSections, appName);
   const searchEntries = useMemo(() => flattenSearchEntries(flattenItems(sidebarSections)), [sidebarSections]);
@@ -1177,6 +1171,31 @@ const AdminLayout = () => {
     setSearchTerm('');
     setIsNotificationsOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!localStorage.getItem('adminToken') || mode !== ADMIN_MODE) return undefined;
+
+    let active = true;
+    const syncPendingRentals = async () => {
+      try {
+        const response = await adminService.getPendingRentalBookingCount();
+        const counts = response?.data || response || {};
+        // New bookings and end ride requests both wait for the admin.
+        if (active) setPendingRentalCount(Number(counts.pending || 0) + Number(counts.endRequested || 0));
+      } catch {
+        // The badge is optional: keep the last known count.
+      }
+    };
+
+    syncPendingRentals();
+    const intervalId = window.setInterval(syncPendingRentals, 30000);
+    window.addEventListener('rental-requests-updated', syncPendingRentals);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('rental-requests-updated', syncPendingRentals);
+    };
+  }, [mode]);
 
   useEffect(() => {
     const token = localStorage.getItem('adminToken');
@@ -1446,67 +1465,46 @@ const AdminLayout = () => {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#F8F9FA] font-sans text-gray-900">
+    <div className="flex h-screen overflow-hidden bg-[#F5F8F6] font-sans text-gray-900">
+      {isSidebarOpen && (
+        <button
+          type="button"
+          aria-label="Close menu"
+          onClick={() => setIsSidebarOpen(false)}
+          className="fixed inset-0 z-40 bg-slate-900/50 lg:hidden"
+        />
+      )}
       <aside
-        className={`relative z-50 flex h-screen flex-col overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${isCollapsed ? 'w-20' : 'w-72'
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen shrink-0 flex-col overflow-hidden transition-[width,translate] duration-200 lg:relative ${isCollapsed ? 'w-[72px]' : 'w-[280px]'
           } ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
         style={{ backgroundColor: adminThemeColor }}
       >
         <div className="flex h-full flex-col">
-          <div className="group/sidebar-head relative mb-3 flex h-20 items-center border-b border-white/5 px-6">
-            <div className="flex items-center gap-4">
-              <div className="relative">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/10 p-1.5 transition-all duration-300 group-hover/sidebar-head:scale-110 group-hover/sidebar-head:rotate-3 shadow-xl backdrop-blur-md">
-                  {settings.general?.logo || settings.customization?.logo ? (
-                    <img src={settings.general?.logo || settings.customization?.logo} alt={appName} className="h-full w-full object-contain" />
-                  ) : (
-                    <Zap size={24} className="text-white fill-white" />
-                  )}
-                </div>
-                <div className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-indigo-900" />
-              </div>
-              {!isCollapsed && (
-                <motion.div
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  className="flex flex-col"
-                >
-                  <h3 className="text-[16px] font-black leading-tight text-white tracking-tight">
-                    {mode === OWNER_MODE ? 'Owner Panel' : appName || 'Admin'}
-                  </h3>
-                  <div className="mt-1 flex items-center gap-1.5">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">
-                      {mode === OWNER_MODE ? 'Fleet Console' : 'System Hub'}
-                    </span>
-                  </div>
-                </motion.div>
-              )}
+          <div className={`flex h-16 shrink-0 items-center gap-3 border-b border-white/10 ${isCollapsed ? 'justify-center px-3' : 'px-5'}`}>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-white p-1.5">
+              <img src={brandLogo} alt={appName || 'Admin'} className="h-full w-full object-contain" />
             </div>
-            <button
-              type="button"
-              onClick={() => setCollapsed((current) => !current)}
-              className="absolute -right-3 top-9 z-[60] hidden h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-[0_4px_12px_rgba(0,0,0,0.15)] ring-4 ring-[#0F172A] transition-all duration-300 hover:bg-indigo-600 hover:text-white hover:border-indigo-500 hover:scale-110 active:scale-95 lg:flex group/collapse"
-              style={{ '--tw-ring-color': adminThemeColor }}
-            >
-              {isCollapsed ? (
-                <ChevronRight size={12} strokeWidth={3.5} className="transition-transform group-hover/collapse:translate-x-0.5" />
-              ) : (
-                <ChevronLeft size={12} strokeWidth={3.5} className="transition-transform group-hover/collapse:-translate-x-0.5" />
-              )}
-            </button>
+            {!isCollapsed && (
+              <div className="min-w-0">
+                <p className="truncate text-[16px] font-bold leading-5 text-white">{appName || 'Admin'}</p>
+                <p className="mt-0.5 text-[12px] font-medium leading-4 text-white/65">
+                  {mode === OWNER_MODE ? 'Owner panel' : 'Admin panel'}
+                </p>
+              </div>
+            )}
           </div>
 
-          <nav className="no-scrollbar mt-0 flex-1 space-y-5 overflow-y-auto px-4 pb-10 scroll-smooth">
+          <nav className="no-scrollbar flex-1 space-y-5 overflow-y-auto px-3 pb-10 pt-4"
+            onClick={(event) => {
+              if (event.target.closest('a')) setIsSidebarOpen(false);
+            }}
+          >
             {sidebarSections.map((section) => (
               <div key={section.title} className="space-y-1">
                 {!isCollapsed && (
-                  <div className="mb-3 mt-2 flex items-center gap-3 px-4 opacity-60">
-                    <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-white/20 to-transparent" />
-                    <span className="text-[10.5px] font-black uppercase tracking-[0.2em] text-white/90 whitespace-nowrap">
-                      {section.title}
-                    </span>
-                    <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-white/20 to-transparent" />
-                  </div>
+                  <p className="mb-1.5 px-3 text-[12px] font-semibold capitalize text-white/55">
+                    {String(section.title || '').toLowerCase()}
+                  </p>
                 )}
                 {section.items.map((item) =>
                   item.subItems ? (
@@ -1538,49 +1536,67 @@ const AdminLayout = () => {
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[#f0f4f8]">
-        <header className="sticky top-0 z-40 flex h-20 items-center justify-between border-b border-slate-200/60 bg-white/80 backdrop-blur-md px-8 shadow-sm">
-          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-3">
-              <div className="h-4 w-1 rounded-full bg-slate-900" />
-              <h2 className="text-[17px] font-bold tracking-tight text-slate-900">{pageTitle}</h2>
-            </div>
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[#F5F8F6]">
+        <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 lg:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              aria-label="Open menu"
+              onClick={() => {
+                setCollapsed(false);
+                setIsSidebarOpen(true);
+              }}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-slate-600 hover:bg-slate-100 lg:hidden"
+            >
+              <Menu size={20} />
+            </button>
+            <button
+              type="button"
+              aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              onClick={() => setCollapsed((current) => !current)}
+              className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-slate-600 hover:bg-slate-100 lg:flex"
+            >
+              <PanelLeft size={19} />
+            </button>
+            <p className="truncate text-[16px] font-semibold text-slate-900">{pageTitle}</p>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
             <ModeSwitcher mode={mode} setMode={setMode} />
 
-            <div className="flex items-center gap-2 border-l border-slate-100 pl-4 h-8">
+            <div className="flex items-center gap-0.5">
               <button
                 type="button"
+                aria-label="Search pages"
                 onClick={() => setIsSearchOpen((current) => !current)}
-                className="group flex items-center justify-center rounded-xl h-10 w-10 text-slate-400 transition-all hover:bg-slate-50 hover:text-slate-900"
+                className="flex h-10 w-10 items-center justify-center rounded-[10px] text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
               >
-                <Search size={20} strokeWidth={2.5} />
+                <Search size={19} />
               </button>
 
               <div ref={notificationsMenuRef} className="relative">
                 <button
                   type="button"
+                  aria-label="Notifications"
                   onClick={() => setIsNotificationsOpen((current) => !current)}
-                  className="relative group flex items-center justify-center rounded-xl h-10 w-10 text-slate-400 transition-all hover:bg-slate-50 hover:text-slate-900"
+                  className="relative flex h-10 w-10 items-center justify-center rounded-[10px] text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
                 >
-                  <Bell size={20} strokeWidth={2.5} />
+                  <Bell size={19} />
                   {totalNotificationItems > 0 ? (
-                    <span className="absolute right-2 top-2 inline-flex h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white animate-pulse" />
+                    <span className="absolute right-2 top-2 inline-flex h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white" />
                   ) : null}
                 </button>
 
                 <div
-                  className={`absolute right-0 top-full z-50 mt-4 w-[380px] overflow-hidden rounded-[2.5rem] border border-slate-200 bg-white shadow-2xl transition-all duration-300 ${isNotificationsOpen ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0 pointer-events-none'
+                  className={`absolute right-0 top-full z-50 mt-2 w-[380px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg transition-opacity max-sm:fixed max-sm:inset-x-4 max-sm:top-16 max-sm:w-auto ${isNotificationsOpen ? 'opacity-100' : 'invisible opacity-0 pointer-events-none'
                     }`}
                 >
-                  <div className="border-b border-slate-50 px-6 py-6 bg-slate-50/50">
+                  <div className="border-b border-slate-100 p-4">
                     <div className="flex items-center justify-between gap-3">
                       <div>
-                        <p className="text-[14px] font-black text-slate-900 tracking-tight">Intelligence Feed</p>
-                        <p className="mt-1 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                          Real-time system alerts
+                        <p className="text-[16px] font-semibold text-slate-900">Notifications</p>
+                        <p className="mt-0.5 text-[13px] text-slate-500">
+                          New trips, bookings and chats
                         </p>
                       </div>
                       <div className="flex items-center gap-3">
@@ -1588,28 +1604,27 @@ const AdminLayout = () => {
                           <button
                             type="button"
                             onClick={dismissCurrentNotifications}
-                            className="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-rose-600 transition-colors"
+                            className="text-[13px] font-semibold text-slate-600 transition-colors hover:text-rose-600"
                           >
-                            Flush
+                            Clear
                           </button>
                         ) : null}
-                        <div className="h-6 w-1 border-l border-slate-200" />
-                        <span className="flex h-6 min-w-[24px] items-center justify-center rounded-full bg-slate-900 px-1.5 text-[10px] font-black text-white">
+                        <span className="flex h-6 min-w-[24px] items-center justify-center rounded-full bg-indigo-600 px-1.5 text-[12px] font-semibold text-white">
                           {totalNotificationItems}
                         </span>
                       </div>
                     </div>
 
-                    <div className="mt-6 flex gap-1 rounded-2xl bg-white p-1 border border-slate-100">
+                    <div className="mt-4 flex gap-1 rounded-[10px] bg-slate-100 p-1">
                       <button
                         type="button"
                         onClick={() => {
                           setNotificationTab('ride_requests');
                           setRideRequestPage(1);
                         }}
-                        className={`flex-1 rounded-xl px-2 py-2.5 text-[10px] font-black uppercase tracking-widest transition-all ${notificationTab === 'ride_requests'
-                          ? 'bg-slate-900 text-white shadow-lg shadow-slate-900/10'
-                          : 'text-slate-400 hover:text-slate-900'
+                        className={`flex-1 rounded-lg px-2 py-1.5 text-[13px] font-semibold transition-colors ${notificationTab === 'ride_requests'
+                          ? 'bg-white text-slate-900 shadow-sm'
+                          : 'text-slate-500 hover:text-slate-900'
                           }`}
                       >
                         Trips
@@ -1620,9 +1635,9 @@ const AdminLayout = () => {
                           setNotificationTab('bookings');
                           setBookingPage(1);
                         }}
-                        className={`flex-1 rounded-xl px-2 py-2.5 text-[10px] font-black uppercase tracking-widest transition-all ${notificationTab === 'bookings'
-                          ? 'bg-slate-900 text-white shadow-lg shadow-slate-900/10'
-                          : 'text-slate-400 hover:text-slate-900'
+                        className={`flex-1 rounded-lg px-2 py-1.5 text-[13px] font-semibold transition-colors ${notificationTab === 'bookings'
+                          ? 'bg-white text-slate-900 shadow-sm'
+                          : 'text-slate-500 hover:text-slate-900'
                           }`}
                       >
                         Bookings
@@ -1632,9 +1647,9 @@ const AdminLayout = () => {
                         onClick={() => {
                           setNotificationTab('chats');
                         }}
-                        className={`flex-1 rounded-xl px-2 py-2.5 text-[10px] font-black uppercase tracking-widest transition-all ${notificationTab === 'chats'
-                          ? 'bg-slate-900 text-white shadow-lg shadow-slate-900/10'
-                          : 'text-slate-400 hover:text-slate-900'
+                        className={`flex-1 rounded-lg px-2 py-1.5 text-[13px] font-semibold transition-colors ${notificationTab === 'chats'
+                          ? 'bg-white text-slate-900 shadow-sm'
+                          : 'text-slate-500 hover:text-slate-900'
                           }`}
                       >
                         Chats
@@ -1650,11 +1665,8 @@ const AdminLayout = () => {
                     ) : notificationTab === 'ride_requests' ? (
                       visibleRideRequestResults.length === 0 ? (
                         <div className="px-6 py-12 text-center">
-                          <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-200 mx-auto mb-4">
-                            <Zap size={24} />
-                          </div>
-                          <p className="text-[13px] font-black text-slate-900 tracking-tight">Zero Traffic</p>
-                          <p className="mt-1 text-[10px] font-bold text-slate-400 uppercase tracking-widest">No active ride requests</p>
+                          <p className="text-[14px] font-semibold text-slate-900">No new trips</p>
+                          <p className="mt-1 text-[13px] text-slate-500">New ride requests will show up here.</p>
                         </div>
                       ) : (
                         <div className="space-y-1">
@@ -1671,14 +1683,14 @@ const AdminLayout = () => {
                             >
                               <div className="flex items-start justify-between gap-4">
                                 <div className="min-w-0">
-                                  <p className="truncate text-[13px] font-black text-slate-900 tracking-tight">
+                                  <p className="truncate text-[14px] font-semibold text-slate-900">
                                     {item.requestId} · {item.userName}
                                   </p>
-                                  <p className="mt-1 truncate text-[10px] font-black text-slate-400 uppercase tracking-tighter">
+                                  <p className="mt-1 truncate text-[13px] text-slate-500">
                                     {formatAdminNotificationLocation(item.pickupLabel, 'Pickup...')} → {formatAdminNotificationLocation(item.dropLabel, 'Drop...')}
                                   </p>
                                 </div>
-                                <span className="shrink-0 text-[10px] font-black text-slate-300 group-hover:text-slate-900">
+                                <span className="shrink-0 text-[12px] font-medium text-slate-500">
                                   {formatRelativeAdminTime(item.date)}
                                 </span>
                               </div>
@@ -1842,22 +1854,24 @@ const AdminLayout = () => {
               </div>
             </div>
 
-            <div ref={userMenuRef} className="relative border-l border-slate-100 pl-4 h-8 flex items-center">
+            <div ref={userMenuRef} className="relative flex items-center">
               <button
                 type="button"
-                className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2 shadow-sm transition-all hover:border-slate-900 hover:shadow-xl hover:shadow-slate-200/40 active:scale-[0.98]"
+                aria-label="Account menu"
+                aria-expanded={isUserMenuOpen}
+                className="flex h-10 items-center gap-2.5 rounded-[10px] px-1.5 transition-colors hover:bg-slate-100"
                 onClick={() => setIsUserMenuOpen((current) => !current)}
               >
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-lg shadow-slate-900/20">
-                  <Users size={18} strokeWidth={2.5} />
-                </div>
-                <div className="text-left hidden sm:block">
-                  <p className="text-[13px] font-black text-slate-900 leading-tight tracking-tight">{adminProfile?.name || 'Terminal'}</p>
-                  <p className="mt-1 text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 leading-none">
-                    {adminProfile?.admin_type === 'subadmin' ? adminProfile?.role || 'Access Restricted' : 'Master Authority'}
-                  </p>
-                </div>
-                <ChevronDown size={14} className={`text-slate-300 transition-all duration-300 ${isUserMenuOpen ? 'rotate-180 text-slate-900' : ''}`} />
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-100 text-[13px] font-bold text-indigo-800">
+                  {String(adminProfile?.name || 'Admin').trim().charAt(0).toUpperCase()}
+                </span>
+                <span className="hidden text-left lg:block">
+                  <span className="block text-[14px] font-semibold leading-[18px] text-slate-900">{adminProfile?.name || 'Admin'}</span>
+                  <span className="block text-[12px] leading-4 text-slate-500">
+                    {adminProfile?.admin_type === 'subadmin' ? adminProfile?.role || 'Limited access' : 'Full access'}
+                  </span>
+                </span>
+                <ChevronDown size={15} className={`hidden text-slate-400 transition-transform sm:block ${isUserMenuOpen ? 'rotate-180' : ''}`} />
               </button>
 
               <AnimatePresence>
@@ -1866,26 +1880,24 @@ const AdminLayout = () => {
                     initial={{ opacity: 0, y: 10, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                    className="absolute right-0 top-full z-50 mt-4 w-64 overflow-hidden rounded-[2.5rem] border border-slate-200 bg-white p-3 shadow-2xl"
+                    className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"
                   >
-                    <div className="px-5 py-4 border-b border-slate-50 mb-2 bg-slate-50/50 rounded-t-[1.5rem]">
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] mb-1.5">Cryptographic Identity</p>
-                      <p className="text-[13px] font-bold text-slate-900 truncate leading-tight">{adminProfile?.email || 'root@Redigo.cloud'}</p>
+                    <div className="mb-1 border-b border-slate-100 px-3 py-2.5">
+                      <p className="text-[12px] text-slate-500">Signed in as</p>
+                      <p className="mt-0.5 truncate text-[14px] font-semibold text-slate-900">{adminProfile?.email || adminProfile?.name || 'Admin'}</p>
                     </div>
 
-                    <div className="p-1 space-y-1">
+                    <div>
                       <button
                         type="button"
                         onClick={() => {
                           navigate('/admin/profile');
                           setIsUserMenuOpen(false);
                         }}
-                        className="flex w-full items-center gap-3.5 rounded-2xl px-4 py-3.5 text-slate-600 transition-all hover:bg-slate-50 hover:text-slate-900 group"
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-slate-700 transition-colors hover:bg-slate-50"
                       >
-                        <div className="p-1.5 rounded-lg bg-slate-50 text-slate-400 group-hover:text-slate-900 transition-colors">
-                          <Settings2 size={16} strokeWidth={2.5} />
-                        </div>
-                        <span className="text-[11px] font-black uppercase tracking-widest">Global Profile</span>
+                        <Settings2 size={16} />
+                        <span className="text-[14px] font-medium">My profile</span>
                       </button>
 
                       <button
@@ -1894,12 +1906,10 @@ const AdminLayout = () => {
                           event.stopPropagation();
                           handleLogout();
                         }}
-                        className="flex w-full items-center gap-3.5 rounded-2xl px-4 py-3.5 text-rose-600 transition-all hover:bg-rose-50 group"
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-rose-700 transition-colors hover:bg-rose-50"
                       >
-                        <div className="p-1.5 rounded-lg bg-rose-50 text-rose-400 group-hover:text-rose-600 transition-colors">
-                          <LogOut size={16} strokeWidth={2.5} />
-                        </div>
-                        <span className="text-[11px] font-black uppercase tracking-widest">Logout Session</span>
+                        <LogOut size={16} />
+                        <span className="text-[14px] font-medium">Log out</span>
                       </button>
                     </div>
                   </motion.div>
@@ -1916,7 +1926,7 @@ const AdminLayout = () => {
           >
             <div className="mx-auto mt-20 w-full max-w-2xl px-4">
               <div
-                className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-2xl"
+                className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
                 onClick={(event) => event.stopPropagation()}
               >
                 <div className="border-b border-slate-100 px-5 py-4">
@@ -1927,7 +1937,7 @@ const AdminLayout = () => {
                       type="text"
                       value={searchTerm}
                       onChange={(event) => setSearchTerm(event.target.value)}
-                      placeholder="Search sidebar options..."
+                      placeholder="Search pages"
                       className="w-full bg-transparent text-sm font-semibold text-slate-900 outline-none placeholder:text-slate-400"
                     />
                     <button
@@ -1943,7 +1953,7 @@ const AdminLayout = () => {
                 <div className="max-h-[420px] overflow-y-auto p-3">
                   {filteredSearchEntries.length === 0 ? (
                     <div className="rounded-2xl border border-slate-100 bg-slate-50 px-4 py-8 text-center">
-                      <p className="text-sm font-bold text-slate-900">No sidebar option found</p>
+                      <p className="text-sm font-bold text-slate-900">No page found</p>
                       <p className="mt-1 text-xs font-semibold text-slate-500">Try searching for drivers, trips, pricing, reports, or settings.</p>
                     </div>
                   ) : (
@@ -1976,7 +1986,7 @@ const AdminLayout = () => {
           </div>
         )}
 
-        <main className="no-scrollbar flex-1 overflow-y-auto p-4 scroll-smooth lg:p-8">
+        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
           <Outlet />
         </main>
       </div>

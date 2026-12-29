@@ -292,7 +292,7 @@ const ServiceLocation = ({ mode }) => {
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header - Matching Image */}
         <div className="flex items-center justify-between mb-4">
-            <h1 className="text-lg font-black text-gray-900 uppercase tracking-tight">{isCreate ? 'CREATE' : 'EDIT'}</h1>
+            <h1 className="text-lg font-black text-gray-900 tracking-tight">{isCreate ? 'Create' : 'Edit'}</h1>
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-gray-400 uppercase tracking-widest">
               <span>Service Location</span>
               <ChevronRight size={12} className="text-gray-300" />
@@ -391,7 +391,7 @@ const ServiceLocation = ({ mode }) => {
               <div className="pt-10 flex justify-end">
                  <button 
                     type="submit" disabled={saving}
-                    className="px-10 py-3 bg-[#38467F] text-white rounded-lg text-sm font-bold hover:bg-[#2D3866] transition-all shadow-lg active:scale-95 flex items-center gap-2"
+                    className="px-10 py-3 bg-indigo-600 text-white rounded-lg text-sm font-bold hover:bg-indigo-700 transition-all shadow-lg active:scale-95 flex items-center gap-2"
                  >
                     {saving ? <Loader2 size={16} className="animate-spin" /> : null}
                     {isEdit ? 'Update' : 'Save'}
